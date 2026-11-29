@@ -12,8 +12,14 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 - Adrian Świeca
 - Bartłomiej Taper
 
+## Wersja prezentacyjna
+
+Prezentowana wersja: tag [`v1.0.0`](https://github.com/kollekka/Marabuty/tree/v1.0.0).
+
 ## Dokumentacja
 
+- [Raport końcowy](docs/report.md)
+- [Gotowość wydania i wkład](docs/release-readiness.md)
 - [Opis problemu](docs/problem.md)
 - [Ocena źródła danych](docs/data.md)
 - [Słownik danych](docs/data-dictionary.md)
