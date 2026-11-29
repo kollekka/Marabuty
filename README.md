@@ -231,7 +231,6 @@ python scripts/benchmark.py --repeats 5 --warmup 1 --criterion-seconds 2.0
 
 Wyniki trafiają do `results/lab7/timing.csv`, a szczegóły pomiaru i statusy
 wymagań opisuje [docs/tests.md](docs/tests.md).
-
 ## Lab 6: walidacja danych i trening artefaktu
 
 Walidacja przetworzonego zbioru (A):

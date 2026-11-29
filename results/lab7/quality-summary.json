@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-11-29T19:55:43Z",
+  "data_version": "otomoto-2026-11-01-sample",
+  "input_path": "data/processed/sample-clean.csv",
+  "input_sha256": "E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B",
+  "interface": "src.method.forecast",
+  "method": "ridge_log_linear",
+  "parameters": {
+    "alpha": 1.0,
+    "seed": 42
+  },
+  "match_keys": [
+    "split",
+    "evaluation_date",
+    "id",
+    "row_index"
+  ],
+  "checks": {
+    "input_rows": 25,
+    "input_duplicate_ids": 0,
+    "output_rows": 13,
+    "output_duplicate_keys": 0,
+    "missing_values": 0,
+    "all_splits_within_tolerance": true
+  },
+  "splits": [
+    {
+      "split": "80_20",
+      "test_size": 0.2,
+      "seed": 42,
+      "alpha": 1.0,
+      "n_train": 20,
+      "n_test": 5,
+      "min_history_rows": 20,
+      "history_guard_overridden": false,
+      "metrics": {
+        "mae_pln": 39530.623244,
+        "rmse_pln": 65989.825991,
+        "r2": 0.956926,
+        "mape_pct": 33.351698
+      },
+      "lab4_metrics": {
+        "mae_pln": 39530.62,
+        "rmse_pln": 65989.83,
+        "r2": 0.9569,
+        "mape_pct": 33.35
+      },
+      "differences": {
+        "mae_pln": 0.003244,
+        "rmse_pln": -0.004009,
+        "r2": 2.6e-05,
+        "mape_pct": 0.001698
+      },
+      "tolerances": {
+        "mae_pln": 0.01,
+        "rmse_pln": 0.01,
+        "r2": 0.0001,
+        "mape_pct": 0.01
+      },
+      "max_forecast_difference_pln": 0.004996,
+      "within_tolerance": true
+    },
+    {
+      "split": "70_30",
+      "test_size": 0.3,
+      "seed": 42,
+      "alpha": 1.0,
+      "n_train": 17,
+      "n_test": 8,
+      "min_history_rows": 17,
+      "history_guard_overridden": true,
+      "metrics": {
+        "mae_pln": 20386.005083,
+        "rmse_pln": 30384.91587,
+        "r2": 0.986449,
+        "mape_pct": 25.842185
+      },
+      "lab4_metrics": {
+        "mae_pln": 20386.01,
+        "rmse_pln": 30384.92,
+        "r2": 0.9864,
+        "mape_pct": 25.84
+      },
+      "differences": {
+        "mae_pln": -0.004917,
+        "rmse_pln": -0.00413,
+        "r2": 4.9e-05,
+        "mape_pct": 0.002185
+      },
+      "tolerances": {
+        "mae_pln": 0.01,
+        "rmse_pln": 0.01,
+        "r2": 0.0001,
+        "mape_pct": 0.01
+      },
+      "max_forecast_difference_pln": 0.004947,
+      "within_tolerance": true
+    }
+  ]
+}

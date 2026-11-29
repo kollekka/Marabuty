@@ -18,7 +18,7 @@ Model danych jest opisany osobno: [model logiczny](data-model.md), [model fizycz
 | `src/data_loader.py` | istnieje - Lab 6 | Wczytuje i waliduje przetworzony CSV przed treningiem: brak pliku/kolumny, wartości nieliczbowe, `NaN`, zakresy, duplikaty `id` i daty. Nie imputuje. |
 | `scripts/validate_training_data.py` | istnieje - #7 | Waliduje dokładny zestaw `MODEL_FEATURES` + `price_pln`, braki, zakresy, skończoność, `new_used = Używane`, daty i opcjonalną chronologię. Jest wywoływany przez `scripts/train_model.py` przed treningiem. |
 | `app/main.py`, `app/schemas.py` | istnieją - Lab 5 | `POST /predict`, walidacja pól, porównanie ceny z przedziałem oraz odpowiedzi 400/422/500/503. Sukces wymaga zgodnego artefaktu modelu. |
-| `src/main.py` | istnieje | CLI eksportu pojedynczej wyceny do JSON: ten sam kontrakt wejścia co API, wynik z parametrami, jednostką, metodą i wersjami; ochrona przed nadpisaniem. |
+| `src/main.py` | istnieje - Lab 6, C | CLI eksportu pojedynczej wyceny do JSON: ten sam kontrakt wejścia co API, wynik z parametrami, jednostką, metodą i wersjami; ochrona przed nadpisaniem. |
 | `app/runtime.py` | istnieje - kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt `ridge-used-v1` jest dostępny. |
 | Formularz React | istnieje — `frontend/`, #3 | Zbiera dane auta i cenę oferty, pokazuje prognozę, przedział oraz ocenę ceny; podpowiada wartości pól i obsługuje błędy API. |
 
