@@ -111,3 +111,18 @@ def point_predictions(pipeline: Pipeline, features: pd.DataFrame) -> np.ndarray:
     """Zwraca prognozy w PLN, przycinając teoretycznie niedodatnie wartości."""
     predictions = np.expm1(pipeline.predict(features[MODEL_FEATURES].copy()))
     return np.clip(predictions, 1.0, None)
+
+
+def baseline_predictions(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
+    """Mediana z train dla make+model, potem make, na końcu mediana globalna."""
+    global_median = float(train[TARGET].median())
+    pair_median = train.groupby(["make", "model"])[TARGET].median()
+    make_median = train.groupby("make")[TARGET].median()
+
+    pair_index = pd.MultiIndex.from_frame(test[["make", "model"]])
+    predictions = pd.Series(
+        pair_median.reindex(pair_index).to_numpy(dtype=float), index=test.index
+    )
+    predictions = predictions.fillna(test["make"].map(make_median).astype(float))
+    predictions = predictions.fillna(global_median)
+    return predictions.to_numpy(dtype=float)

@@ -1,0 +1,37 @@
+﻿method,importance_method,feature,feature_label,importance_pct,importance_raw,rank
+hist_gradient_boosting,permutation_importance_neg_mae,year,rok produkcji,39.8197,24852.4563,1
+hist_gradient_boosting,permutation_importance_neg_mae,engine_power_km,moc [KM],21.5403,13443.8306,2
+hist_gradient_boosting,permutation_importance_neg_mae,mileage_km,przebieg [km],10.9579,6839.1311,3
+hist_gradient_boosting,permutation_importance_neg_mae,engine_cc,pojemność [cm³],9.3263,5820.7686,4
+hist_gradient_boosting,permutation_importance_neg_mae,make,marka,7.0554,4403.4745,5
+hist_gradient_boosting,permutation_importance_neg_mae,model,model,3.5691,2227.547,6
+hist_gradient_boosting,permutation_importance_neg_mae,gearbox,skrzynia biegów,2.1835,1362.7948,7
+hist_gradient_boosting,permutation_importance_neg_mae,body_type,nadwozie,2.0102,1254.6313,8
+hist_gradient_boosting,permutation_importance_neg_mae,transmission,napęd,1.7377,1084.5234,9
+hist_gradient_boosting,permutation_importance_neg_mae,fuel_type,paliwo,1.6288,1016.6059,10
+hist_gradient_boosting,permutation_importance_neg_mae,region,region,0.1711,106.7698,11
+hist_gradient_boosting,permutation_importance_neg_mae,new_used,stan pojazdu,0.0,0.0,12
+random_forest,impurity_feature_importance,year,rok produkcji,61.6199,0.6162,1
+random_forest,impurity_feature_importance,engine_power_km,moc [KM],26.6114,0.2661,2
+random_forest,impurity_feature_importance,mileage_km,przebieg [km],4.1778,0.0418,3
+random_forest,impurity_feature_importance,engine_cc,pojemność [cm³],2.5519,0.0255,4
+random_forest,impurity_feature_importance,model,model,1.4262,0.0143,5
+random_forest,impurity_feature_importance,make,marka,1.3052,0.0131,6
+random_forest,impurity_feature_importance,transmission,napęd,0.6739,0.0067,7
+random_forest,impurity_feature_importance,body_type,nadwozie,0.6685,0.0067,8
+random_forest,impurity_feature_importance,fuel_type,paliwo,0.3426,0.0034,9
+random_forest,impurity_feature_importance,region,region,0.3182,0.0032,10
+random_forest,impurity_feature_importance,gearbox,skrzynia biegów,0.3043,0.003,11
+random_forest,impurity_feature_importance,new_used,stan pojazdu,0.0,0.0,12
+ridge,grouped_standardized_coefficients,year,rok produkcji,38.4352,0.2214,1
+ridge,grouped_standardized_coefficients,make,marka,23.9093,0.1377,2
+ridge,grouped_standardized_coefficients,model,model,20.6277,0.1188,3
+ridge,grouped_standardized_coefficients,mileage_km,przebieg [km],9.2267,0.0532,4
+ridge,grouped_standardized_coefficients,engine_power_km,moc [KM],2.6196,0.0151,5
+ridge,grouped_standardized_coefficients,region,region,2.2277,0.0128,6
+ridge,grouped_standardized_coefficients,fuel_type,paliwo,1.0727,0.0062,7
+ridge,grouped_standardized_coefficients,gearbox,skrzynia biegów,0.8236,0.0047,8
+ridge,grouped_standardized_coefficients,engine_cc,pojemność [cm³],0.5421,0.0031,9
+ridge,grouped_standardized_coefficients,body_type,nadwozie,0.3242,0.0019,10
+ridge,grouped_standardized_coefficients,transmission,napęd,0.1912,0.0011,11
+ridge,grouped_standardized_coefficients,new_used,stan pojazdu,0.0,0.0,12

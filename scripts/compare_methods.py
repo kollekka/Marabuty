@@ -55,6 +55,7 @@ from app.modeling import (
     NUMERIC_FEATURES,
     REQUIRED_COLUMNS,
     TARGET,
+    baseline_predictions,
     build_pipeline,
     compute_metrics,
 )
@@ -189,19 +190,6 @@ def self_check_metrics() -> None:
             raise AssertionError(f"Metryka {key} niezgodna ze sklearn: {value} != {reference[key]}")
     print("  zgodność ze sklearn.metrics: tak")
     print()
-
-
-def baseline_predictions(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
-    """Mediana z train dla make+model, potem make, na końcu mediana globalna."""
-    global_median = float(train[TARGET].median())
-    pair_median = train.groupby(["make", "model"])[TARGET].median()
-    make_median = train.groupby("make")[TARGET].median()
-
-    pair_index = pd.MultiIndex.from_frame(test[["make", "model"]])
-    predictions = pd.Series(pair_median.reindex(pair_index).to_numpy(dtype=float), index=test.index)
-    predictions = predictions.fillna(test["make"].map(make_median).astype(float))
-    predictions = predictions.fillna(global_median)
-    return predictions.to_numpy(dtype=float)
 
 
 def validate_input(df: pd.DataFrame, test_size: float) -> None:

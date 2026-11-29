@@ -132,7 +132,7 @@ Wybór regresji log-liniowej wynika z charakteru zmiennej: cena jest ciągła, d
 
 W przywołanym badaniu regresja liniowa wypadła lepiej niż random forest i SVM na tablicowych danych o używanych samochodach. Nie przenosimy jednak tych liczb na nasz zbiór: rynek, cechy i podział danych są inne, a nasza próbka ma 25 rekordów. Wynik ten uzasadnia jedynie wybór prostego modelu liniowego jako pierwszego, a nie twierdzenie o powtarzalności R² 0,95.
 
-Odrzucona alternatywa na tym etapie: random forest. Przy 20 wierszach train model drzewiasty łatwo przeucza się i jest mniej interpretowalny, a przywołane badanie nie daje podstaw, by zaczynać od niego na tablicowych danych z małą liczbą obserwacji. Random forest pozostaje w zakresie projektu jako późniejszy model porównawczy, zgodnie z wymaganiem R4.
+Odrzucona alternatywa na tym etapie: random forest. Przy 20 wierszach train model drzewiasty łatwo przeucza się i jest mniej interpretowalny, a przywołane badanie nie daje podstaw, by zaczynać od niego na tablicowych danych z małą liczbą obserwacji. Random forest pozostaje w zakresie projektu jako późniejszy model porównawczy, zgodnie z wymaganiem R4; ranking ważności cech dla trzech metod na pełnym zbiorze opisuje [`docs/feature-importance.md`](feature-importance.md).
 
 ## Plan próby wrażliwości i kryterium praktyczne
 

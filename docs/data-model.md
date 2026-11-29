@@ -191,4 +191,4 @@ Uwagi do ERD:
 | R3 — ocena ceny oferty | `PredictResponse.comparison` |
 | R5 — obsługa błędnych danych | walidacja `PredictRequest` w `app/schemas.py` |
 | R6 — jakość modelu | `EvaluationResult` i `TestObservation` |
-| R4 — ranking cech | poza obecnym modelem danych; zadanie implementacyjne, nie obiekt danych |
+| R4 — ranking cech | [raport ważności cech](feature-importance.md) i wyniki w `results/feature-importance/`; ranking nie jest osobnym obiektem modelu danych |

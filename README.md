@@ -18,6 +18,7 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 - [Ocena źródła danych](docs/data.md)
 - [Słownik danych](docs/data-dictionary.md)
 - [Przedział niepewności prognozy (R2)](docs/interval.md)
+- [Ranking ważności cech (R4)](docs/feature-importance.md)
 - [Architektura i UC-01](docs/architecture.md)
 - [Model logiczny danych](docs/data-model.md)
 - [Model fizyczny — schemat plików](docs/data-model-physical.md)
@@ -126,6 +127,18 @@ Testy API:
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
+
+## Ważność cech (R4)
+
+Ranking cech dla Ridge, lasu losowego i HistGradientBoosting opisuje [docs/feature-importance.md](docs/feature-importance.md). Analizę na pełnym zbiorze aut `Używane` uruchamia:
+
+```powershell
+python scripts/feature_importance.py data/processed/full-2026-11-01.csv `
+    --data-version otomoto-2026-11-01 `
+    --test-size 0.2 --seed 42
+```
+
+Wynik trafia do `results/feature-importance/<data_version>/<run_id>/` i zawiera ranking CSV, metryki modeli, wykres PNG oraz `run.json`.
 
 ## Lab 5: model danych i decyzja architektoniczna
 
