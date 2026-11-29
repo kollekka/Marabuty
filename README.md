@@ -31,6 +31,7 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 - [Wynik próby prezentacji](docs/rehearsal.md)
 - [Slajdy (PPTX)](slides.pptx) i [eksport PDF](slides.pdf); źródło treści: [docs/slides.md](docs/slides.md)
 - [Kontrola eksportu PDF](docs/pdf-checklist.md)
+- [Odbiór wersji v1.0.0 (Issue #23)](docs/release-acceptance.md)
 - [Przewodnik użytkownika](docs/user-guide.md)
 - [Frontend React — uruchomienie](frontend/README.md)
 - [ERD — kod Mermaid](docs/diagrams/data-model-erd.mmd)
