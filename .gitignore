@@ -1,0 +1,21 @@
+# Środowisko i sekrety
+.env
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Duże pliki lokalne, odtwarzalne według docs/processing.md
+data/processed/full-*.csv
+data/processed/*.parquet
+data/full-*.parquet
+
+# System operacyjny
+.DS_Store
+Thumbs.db

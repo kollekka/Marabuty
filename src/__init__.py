@@ -1,0 +1,1 @@
+"""Moduły pomocnicze projektu Marabuty."""

@@ -102,14 +102,48 @@ python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload
 ```
 
-Żądanie zawiera parametry samochodu używanego oraz `asking_price_pln`. API zwraca prognozę, przedział niepewności i ocenę ceny oferty. Model musi być dostępny w `models/price-ridge.joblib`, a jego manifest w `models/manifest.json`. Do czasu dostarczenia zgodnego artefaktu poprawne żądanie zwraca `503 model_not_ready`.
+Żądanie zawiera parametry samochodu używanego oraz `asking_price_pln`. API zwraca prognozę, przedział niepewności i ocenę ceny oferty. Zgodny artefakt jest w `models/price-ridge.joblib` (wersja `ridge-used-v1`, dane `otomoto-2026-11-01`), a manifest w `models/manifest.json`. Gdy plików brakuje lub są niezgodne, poprawne żądanie zwraca `503 model_not_ready` i nie podstawia ceny `0`.
 
-Testy API:
+Przykład żądania (PowerShell):
+
+```powershell
+$body = @{
+  make = "Toyota"; model = "Corolla"; year = 2020; mileage_km = 65000
+  engine_cc = 1798; engine_power_km = 122; fuel_type = "Hybryda"
+  gearbox = "Automatyczna"; transmission = "Napęd na przednie koła"
+  body_type = "Hatchback"; region = "Mazowieckie"; asking_price_pln = 64000
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/predict `
+  -ContentType application/json -Body $body
+```
+
+Dla tej próbki artefakt zwraca prognozę ok. 70 727 PLN, przedział ok. 53 917–87 537 PLN i etykietę `around_estimate`. Wartości zależą od wersji artefaktu, więc testy sprawdzają kontrakt, a nie jedną zapamiętaną liczbę.
+
+Testy:
 
 ```powershell
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
+
+## Lab 6: walidacja danych i trening artefaktu
+
+Walidacja przetworzonego zbioru (A):
+
+```powershell
+python -m src.data_loader data/processed/sample-clean.csv
+```
+
+Poprawny plik kończy się `Wynik: PASS` i kodem 0. Brak pliku, brak kolumny, tekst zamiast liczby, `NaN`, wartość poza zakresem, duplikat `id` lub niepoprawna data kończą się kodem 1 i komunikatem z nazwą kolumny. Loader nie uzupełnia braków.
+
+Pełny przetworzony zbiór jest duży (228 318 rekordów, 81 kolumn, ok. 90 MB), więc pozostaje lokalnie i nie trafia do repozytorium. Odtworzenie i SHA256 opisuje [docs/processing.md](docs/processing.md). Trening artefaktu:
+
+```powershell
+python scripts/train_model.py data/processed/full-2026-11-01.csv `
+  --output-dir models --coverage 0.8
+```
+
+Trening na pełnym zbiorze ograniczonym do `Używane` (203 698 rekordów) dał na teście: MAE 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426, MAPE 24,32% i pokrycie przedziału 0,802 przy nominalnym 0,8. Metryki są w `results/lab6/training-metrics.json`. Skrypt nie nadpisuje artefaktu bez `--force`, a brak modelu oznacza `503`, nie cenę `0`.
 
 ## Lab 5: model danych i decyzja architektoniczna
 

@@ -1,0 +1,73 @@
+Plik wejściowy:  data\full-2026-11-01.csv
+Plik wyjściowy:  data\processed\full-2026-11-01.csv
+
+Rekordy:  233040 -> 228318  (usunięto 4722)
+Kolumny:  103 -> 81  (usunięto 22)
+
+Wiersze odrzucone:
+  duplikaty id: 0
+  waluta inna niż PLN: 211
+  brak price_pln: 180
+  ponad 50% braków w 17 polach rdzeniowych: 4012
+  cena poniżej 1000 PLN: 18
+  przebieg powyżej 2 000 000 km: 7
+  rok poza 1950-2026: 19
+  pojemność poza 500-8000 cm3: 133
+  moc poza 20-2000 KM: 142
+
+Kolumny usunięte:
+  url: adres ogłoszenia, unikalny dla wiersza
+  title: tekst ogłoszenia, duplikuje make i model
+  seller_id: identyfikator sprzedawcy
+  seller_name: nazwa sprzedawcy
+  updated_at: data aktualizacji rekordu w bazie scrapera
+  first_seen: znacznik uruchomienia scrapera, stały w całym eksporcie
+  last_seen: znacznik uruchomienia scrapera, stały w całym eksporcie
+  enriched_at: data uzupełnienia szczegółów przez scraper
+  state: stan przetwarzania rekordu przez scraper
+  attempts: liczba prób pobrania szczegółów
+  status: status ogłoszenia w bazie scrapera
+  currency: po filtrze zawiera wyłącznie PLN
+  vin: 100% braków w danych źródłowych
+  first_registration: 100% braków w danych źródłowych
+  last_error: 100% braków w danych źródłowych
+  district: ponad 70% braków po odrzuceniu wierszy
+  has_imported: kopia kolumny imported
+  is_damaged: kopia kolumny damaged
+  is_original_owner: kopia kolumny first_owner
+  is_no_accident: kopia kolumny no_accident
+  has_service_record: kopia kolumny service_aso
+  has_4wd: kopia informacji zawartej w kolumnie transmission
+
+Braki w komórkach: 3024755 -> 43
+Uzupełnione braki:
+  engine_cc: 3263 (mediana)
+  engine_power_km: 129 (mediana)
+  door_count: 785 (mediana)
+  seats: 19269 (mediana)
+  transmission: 29252 (etykieta "Nieznana")
+  generation: 65633 (etykieta "Nieznana")
+  color_type: 105342 (etykieta "Nieznana")
+  country_origin: 80561 (etykieta "Nieznana")
+  ac_type: 46657 (etykieta "Nieznana")
+  cruise_type: 76995 (etykieta "Nieznana")
+  alloy_wheels_type: 92716 (etykieta "Nieznana")
+  headlights_type: 122865 (etykieta "Nieznana")
+  drive_type: 29252 (etykieta "Nieznana")
+  seller_type: 10 (etykieta "Nieznana")
+  has_ac: 46657 (0 (nie zadeklarowano))
+  has_cruise: 76995 (0 (nie zadeklarowano))
+  has_adaptive_cruise: 76995 (0 (nie zadeklarowano))
+  has_leather: 71943 (0 (nie zadeklarowano))
+  has_alloy_wheels: 92716 (0 (nie zadeklarowano))
+  has_sunroof: 199469 (0 (nie zadeklarowano))
+  has_led_lights: 122865 (0 (nie zadeklarowano))
+  has_vin: 10642 (0 (nie zadeklarowano))
+  damaged: 42433 (0 (nie zadeklarowano))
+  registered_pl: 83001 (0 (nie zadeklarowano))
+  first_owner: 99426 (0 (nie zadeklarowano))
+  no_accident: 71502 (0 (nie zadeklarowano))
+  service_aso: 95269 (0 (nie zadeklarowano))
+  imported: 20793 (0 (nie zadeklarowano))
+
+Zapisano 228318 rekordów i 81 kolumn.

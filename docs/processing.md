@@ -59,6 +59,32 @@ Kopię wyniku zapisano jako `data/test/sample-clean-before-repro.csv`, następni
 
 Logi testu: `data/test/prepare_data-repro.log`, `data/test/reproducibility-compare.log` i `data/test/quality_checks-repro.log`.
 
+## Pełny przetworzony zbiór i wersjonowanie migawki (#6)
+
+Pełny eksport przetworzono lokalnie 2026-11-29 poleceniem:
+
+```powershell
+python scripts/prepare_data.py data/full-2026-11-01.csv data/processed/full-2026-11-01.csv
+python scripts/quality_checks.py data/processed/full-2026-11-01.csv
+```
+
+| Element | Wartość |
+|---|---|
+| Plik źródłowy | `data/full-2026-11-01.csv` — 233 040 rekordów, 103 kolumny, SHA256 `9027FDBB20D035692F9386745AD62C9ECCB14A5B6CEA7DC99E78A3485CA7E399` |
+| Plik wynikowy | `data/processed/full-2026-11-01.csv` — 228 318 rekordów, 81 kolumn, 90 202 383 B |
+| SHA256 wyniku | `383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55` |
+| `data_version` | `otomoto-2026-11-01` |
+| `snapshot_date` | `2026-11-01` |
+| Kontrole jakości | 10 PASS, 0 FAIL; kod wyjścia 0 |
+| Walidacja `src/data_loader.py` | `PASS`, 228 318 rekordów i 81 kolumn; okno dat 2026-09-01–2026-11-03 |
+| Zapis w repozytorium | tylko lokalnie; plik jest w `.gitignore` (`data/processed/full-*.csv`), bo ma ok. 90 MB |
+| Odtworzenie | powyższe dwa polecenia na tym samym wejściu; logi w `data/test/prepare_data-full.log`, `data/test/quality_checks-full.log` i `data/test/data_loader-full.log` |
+| Wpływ na Lab 3–4 | wynik ma inną nazwę niż `sample-clean.csv` i nie nadpisuje plików próbki ani `results/lab4/` |
+
+Log przetwarzania kończy się `Zapisano 228318 rekordów i 81 kolumn`, a kontrola `Wynik: PASS`. Wynik jest wejściem do treningu artefaktu (`scripts/train_model.py`) i nie jest publikowany w repozytorium.
+
+Poprawka przy okazji #6: `prepare_data.py` nie uzupełnia już `gearbox` etykietą `Nieznana`. Słownik danych dopuszcza tylko `Manualna`/`Automatyczna`, a braki `gearbox` (4 057 w pełnym zbiorze, 0 w próbce) obsługuje imputer w pipeline modelu. Wcześniejsza wersja łamała kontrolę „Dozwolone kategorie” na pełnym zbiorze. Próbka 25 rekordów nie zawiera braków `gearbox`, więc jej wynik i SHA256 pozostają bez zmian.
+
 ## Uruchomienie i wyniki
 
 ```bash
