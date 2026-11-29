@@ -129,7 +129,7 @@ JSON z polami `make`, `model`, `year`, `mileage_km`, opcjonalnie
 
 ### Weryfikacja
 
-Sprawdzona wersja: commit `f8f0fd1` (C1–C4), po scaleniu `src/method.py`
+Sprawdzona wersja: commit `daafb0d`, po scaleniu `src/method.py`
 i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
 
 | Sprawdzenie | Wynik |
@@ -148,7 +148,7 @@ i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
 |---|---|---|---|
 | Adrian Świeca | dane, walidacja, konfiguracja | [#6](https://github.com/kollekka/Marabuty/issues/6), [#9](https://github.com/kollekka/Marabuty/issues/9), [#13](https://github.com/kollekka/Marabuty/issues/13), [PR #14](https://github.com/kollekka/Marabuty/pull/14) | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py`, `requirements.txt`, `.env.example`, `.gitignore`; sekcje 1 i 4 oraz odtworzenie 3.2 |
 | Kacper Stopa | metoda, kalibrator, ocena | [#1](https://github.com/kollekka/Marabuty/issues/1), [#4](https://github.com/kollekka/Marabuty/issues/4), [#5](https://github.com/kollekka/Marabuty/issues/5), [#8](https://github.com/kollekka/Marabuty/issues/8), [#11](https://github.com/kollekka/Marabuty/issues/11), [PR #16](https://github.com/kollekka/Marabuty/pull/16) | `src/method.py`, `tests/test_method.py`, `scripts/train_model.py`, `app/interval.py`, `scripts/feature_importance.py`, `scripts/validate_files.py`; sekcja 5 |
-| Bartłomiej Taper | interfejs, eksport, integracja, README | [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit `f5a1967`, commit `f8f0fd1` | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `tests/test_main.py`, `frontend/`, `scripts/validate_training_data.py`, `tests/test_training_validation.py`, README, sekcje 2–3 |
+| Bartłomiej Taper | interfejs, eksport, integracja, README | [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit `f5a1967`, commit `daafb0d` | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `tests/test_main.py`, `frontend/`, `scripts/validate_training_data.py`, `tests/test_training_validation.py`, README, sekcje 2–3 |
 
 ### 3.2. Odtworzenie według README (weryfikacja Adriana Świecy)
 
@@ -181,7 +181,7 @@ Sprawdzono moduł `src/method.py` i testy `tests/test_method.py` z commita
 - **Higiena zmiany:** brak sekretów, plików tymczasowych i nowych zależności
   poza już zadeklarowanymi; testy przechodzą.
 - **Uwaga niewymagająca blokady:** `forecast` trenuje pipeline przy każdym
-  wywołaniu. Dla pojedynczej wyceny w Lab 6 jest to poprawne i zgodne z MVP,
+  wywołaniu. Dla pojedynczej wyceny w MVP jest to poprawne i zgodne z zakresem,
   ale droższe niż użycie gotowego artefaktu z `models/`; ewentualna
   optymalizacja nie zmienia kryteriów odbioru.
 

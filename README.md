@@ -26,6 +26,8 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 - [ADR-001: zapis wyników i artefaktu modelu](docs/decisions/001-storage.md)
 - [Przegląd UC-01 (C5)](docs/reviews/uc-01.md)
 - [Zadania Lab 5](docs/issues/data-model.md)
+- [Testowanie i ocena rezultatów](docs/tests.md)
+- [Przewodnik użytkownika](docs/user-guide.md)
 - [Frontend React — uruchomienie](frontend/README.md)
 - [ERD — kod Mermaid](docs/diagrams/data-model-erd.mmd)
 - [Próbka danych (25 rekordów)](data/raw/sample.csv)
@@ -210,6 +212,25 @@ Istniejącego pliku nie nadpisuje bez `--force`. Błędne dane wejściowe, brak
 modelu lub błąd predykcji kończą się komunikatem i kodem różnym od zera, bez
 tworzenia pliku wyniku.
 
+## Testy automatyczne i pomiar czasu
+
+Workflow `.github/workflows/check.yml` uruchamia testy na `push` i
+`pull_request`, zapisuje raport JUnit i publikuje go jako artefakt GitHub
+Actions.
+
+```powershell
+python -m pytest tests -v --junitxml=results/lab7/pytest.xml
+```
+
+Pomiar czasu pojedynczej wyceny przez CLI (minimum 5 powtórzeń po
+rozgrzewce, kryterium mediany ≤ 2,0 s):
+
+```powershell
+python scripts/benchmark.py --repeats 5 --warmup 1 --criterion-seconds 2.0
+```
+
+Wyniki trafiają do `results/lab7/timing.csv`, a szczegóły pomiaru i statusy
+wymagań opisuje [docs/tests.md](docs/tests.md).
 ## Lab 6: walidacja danych i trening artefaktu
 
 Walidacja przetworzonego zbioru (A):
