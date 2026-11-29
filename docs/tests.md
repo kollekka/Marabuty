@@ -49,7 +49,9 @@ Wynik: min 1,472 s, mediana **1,501 s**, średnia 1,500 s, max 1,537 s. Kryteriu
 
 Workflow `.github/workflows/check.yml` uruchamia się na `push` i `pull_request`, instaluje `requirements.txt` i `requirements-dev.txt`, wykonuje `python -m pytest tests -v --junitxml=results/lab7/pytest.xml` i zawsze publikuje raport JUnit jako artefakt `pytest-results`. Uprawnienia workflow są ograniczone do `contents: read`.
 
-Adres workflow: <https://github.com/kollekka/Marabuty/actions/workflows/check.yml>. Pierwszy wynik Actions jest dostępny po wypchnięciu commita `e9c54ae`. Lokalny przebieg tego samego polecenia dał 79 passed, a raport JUnit jest zachowany w [`results/lab7/pytest.xml`](../results/lab7/pytest.xml).
+Adres workflow: <https://github.com/kollekka/Marabuty/actions/workflows/check.yml>. Lokalny przebieg tego samego polecenia dał 79 passed, a raport JUnit jest zachowany w [`results/lab7/pytest.xml`](../results/lab7/pytest.xml).
+
+Pierwszy przebieg w Actions (commit `4e9b136`) zakończył się niepowodzeniem: `results/lab4/run.json` oczekiwał SHA256 próbki z Windows, a checkout na Ubuntu miał inne zakończenia linii. Poprawka w `.gitattributes` (`data/processed/sample-clean.csv text eol=crlf`) ustabilizowała plik między systemami. Ponowny przebieg dla commita `5b864e9` zakończył się **success**: <https://github.com/kollekka/Marabuty/actions/runs/46303684584>.
 
 ### T-12 — kontrola poprawności pomiaru
 
@@ -88,5 +90,6 @@ Sekcję prowadzi `kollekka` (Adrian Świeca); sprawdzenie README i [przewodnika 
 
 - Pomiar T-10 dotyczy jednej maszyny i jednego artefaktu; mediana może się różnić na innym sprzęcie i w CI. Nie jest benchmarkiem całego API ani gwarancją czasu w środowisku produkcyjnym.
 - CLI uruchamia osobny proces Pythona, więc pomiar obejmuje start interpretera i wczytanie modelu. To celowo szerszy zakres niż samo `predict`.
-- Workflow GitHub Actions jest skonfigurowany, ale jego pierwszy wynik jest dostępny dopiero po wypchnięciu zmiany; lokalny raport JUnit można wygenerować tym samym poleceniem.
+- Workflow GitHub Actions działa; pierwszy przebieg ujawnił różnicę SHA256 próbki między Windows i Linux, którą naprawiono w `.gitattributes`. Kolejny przebieg zakończył się sukcesem.
+- Pomiar czasu nie jest wykonywany w workflow; CI sprawdza testy i instalację, a T-10 jest osobnym pomiarem lokalnym.
 - Testy nie zastępują oceny użyteczności w rzeczywistych warunkach; wymagania bez dowodu pozostają „niesprawdzone”.
