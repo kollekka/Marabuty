@@ -166,6 +166,50 @@ npm test
 npm run build
 ```
 
+## Eksport pojedynczej wyceny (CLI)
+
+Ten sam przepływ UC-01 można uruchomić bez serwera HTTP i zapisać wynik do
+pliku JSON. Wejście ma format żądania `POST /predict`, a wynik zawiera
+parametry wejściowe, prognozę, przedział, jednostkę `PLN`, metodę oraz wersje
+modelu i danych.
+
+```powershell
+python -m src.main --input data/test/forecast-request.json `
+  --output results/lab6/forecast.json
+```
+
+Przykład oczekiwanego wyjścia (wartości mogą się różnić zależnie od wersji
+artefaktu):
+
+```text
+INFO: Zapisano wynik: results/lab6/forecast.json
+INFO: Prognoza: 70112.82 PLN, przedział: 53302.70-86922.94 PLN, ocena: around_estimate
+```
+
+Wynik w pliku ma postać:
+
+```json
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-11-29T19:30:32Z",
+  "input": {"make": "Toyota", "model": "Corolla", "asking_price_pln": 64000.0},
+  "result": {
+    "estimated_price_pln": 70112.82,
+    "prediction_interval_pln": {"lower": 53302.70, "upper": 86922.94},
+    "asking_price_pln": 64000.0,
+    "comparison": "around_estimate",
+    "currency": "PLN",
+    "method": "ridge_log_linear",
+    "model_version": "ridge-used-v1",
+    "data_version": "otomoto-2026-11-01"
+  }
+}
+```
+
+Istniejącego pliku nie nadpisuje bez `--force`. Błędne dane wejściowe, brak
+modelu lub błąd predykcji kończą się komunikatem i kodem różnym od zera, bez
+tworzenia pliku wyniku.
+
 ## Lab 6: walidacja danych i trening artefaktu
 
 Walidacja przetworzonego zbioru (A):
