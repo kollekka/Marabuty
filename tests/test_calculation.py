@@ -8,6 +8,7 @@ wyniku funkcji.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -75,6 +76,17 @@ def test_t01_forecast_matches_manual_lab4_result(
     result = forecast(train, vehicle)
 
     assert result == pytest.approx(EXPECTED_PRICE_PLN, abs=0.01)
+
+
+def test_t02_minimum_history_is_accepted(
+    lab4_split: tuple[pd.DataFrame, pd.DataFrame], vehicle: dict[str, object]
+) -> None:
+    train, _ = lab4_split
+
+    result = forecast(train, vehicle, min_rows=20)
+
+    assert math.isfinite(result)
+    assert result > 0
 
 
 def test_t03_history_below_minimum_is_rejected(

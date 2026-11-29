@@ -32,17 +32,20 @@ Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem t
 | ID | Wymaganie / przypadek | Wejście | Oczekiwany wynik | Podstawa oczekiwania |
 |---|---|---|---|---|
 | T-01 | R1 — poprawny wynik dla znanej próbki | `history` = 20 wierszy train z podziału 80/20 (`random_state=42`), `vehicle` = wiersz `row_index=8` z testu (`Peugeot 2008`, 2013, 140 315 km) | Skończona cena dodatnia w PLN, `10 932,13 PLN` z tolerancją 0,01 PLN | Ręczny rachunek Ridge w `docs/experiment.md`, sekcja „Weryfikacja ręczna”: `expm1(9,2995532916) = 10 932,13 PLN` |
-| T-02 | R5 — granica minimalnej historii | `history` = 19 wierszy, `min_rows=20` | `ValueError` z komunikatem zawierającym „Za krótka historia”; żadna cena nie jest zwracana | Kontrakt `MIN_HISTORY_ROWS = 20` w `src/method.py` i zasada „brak danych to błąd, nie zero” z `docs/architecture.md` |
-| T-03 | R5 — pusta historia | `history` = 0 wierszy | `ValueError` z komunikatem zawierającym „Historia jest pusta”; brak ceny zastępczej | `docs/architecture.md` — brak danych kończy żądanie błędem, nie pozorną prognozą `0` |
-| T-04 | R5 — tekst zamiast liczby w pojeździe | `vehicle["year"] = "abc"` | `ValueError` z komunikatem „Pole 'year' musi być liczbą” | Kontrakt wejścia `year: integer` w `docs/architecture.md` i `docs/implementation.md` |
-| T-05 | R5 — wartość poza zakresem | `vehicle["year"] = 1949` | `ValueError` z komunikatem o zakresie `1950-2027` | Zakres `year` 1950–2027 w `docs/architecture.md` |
+| T-02 | R5 — dokładna granica minimalnej historii | `history` = 20 wierszy, `min_rows=20` | Skończona cena dodatnia w PLN; przypadek nie jest odrzucany | Kontrakt `MIN_HISTORY_ROWS = 20` w `src/method.py`: „co najmniej 20 wierszy”; przypadek graniczny „dokładnie tyle, ile okno” |
+| T-03 | R5 — historia poniżej granicy | `history` = 19 wierszy, `min_rows=20` | `ValueError` z komunikatem zawierającym „Za krótka historia”; żadna cena nie jest zwracana | Kontrakt `MIN_HISTORY_ROWS = 20` i zasada „brak danych to błąd, nie zero” z `docs/architecture.md` |
+| T-04 | R5 — pusta historia | `history` = 0 wierszy | `ValueError` z komunikatem zawierającym „Historia jest pusta”; brak ceny zastępczej | `docs/architecture.md` — brak danych kończy żądanie błędem, nie pozorną prognozą `0` |
+| T-05 | R5 — niepoprawne pole pojazdu | `vehicle["year"] = "abc"` oraz `vehicle["year"] = 1949` | `ValueError` odpowiednio „Pole 'year' musi być liczbą” i komunikat o zakresie `1950-2027` | Kontrakt wejścia `year: integer` i zakres 1950–2027 w `docs/architecture.md` |
 | T-06 | R1/R5 — ochrona istniejącego wyniku CLI | Istniejący plik wyjściowy `forecast.json` i poprawne wejście, bez `--force` | Kod wyjścia 1, plik wynikowy pozostaje bez zmian, nie powstaje nowy wynik | README i `docs/implementation.md`: CLI nie nadpisuje wyniku bez `--force`; błąd nie tworzy pliku |
 
 ### Dziennik uruchomień
 
 | Data | Commit | Środowisko | ID | Wynik | Czas | Dowód |
 |---|---|---|---|---|---|---|
-| 2026-11-29 | `b0a6fb0` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-01–T-06 | PASS | do uzupełnienia po A2 | `results/lab7/pytest-01.xml`, log `data/test/lab7-tests.log` |
+| 2026-11-29 | `d4a56bc` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-01, T-03, T-04, T-05, T-06 | PASS | 1,68 s | `data/test/lab7-quality-checks.log`, log testów A2 |
+| 2026-11-29 | `d4a56bc` | Windows 11, Python 3.13.5, pandas 3.1.0 | Kontrola jakości danych z Lab 3 | PASS, 10/10 | — | `data/test/lab7-quality-checks.log` |
+| 2026-11-29 | `d4a56bc` (mutacja lokalna) | Windows 11, Python 3.13.5, pytest 9.2.0 | T-01 | FAIL — oczekiwany wynik kontroli mutacyjnej; zmiana cofnięta | 1,90 s | `data/test/lab7-mutation-t01.log` |
+| 2026-11-29 | `19aa17a` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-02 | PASS | 1,72 s | `results/lab7/pytest-01.xml` |
 
 
 ## 3. Pomiar niefunkcjonalny (C)
@@ -63,4 +66,23 @@ Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem t
 
 ## 7. Znane błędy i ograniczenia
 
-[Do uzupełnienia w A3/A6.]
+### Kontrola mutacyjna A3
+
+Nie wykryto usterki produkcyjnej w logice `forecast`. Wykonano kontrolowaną zmianę warunku `len(history) < min_rows` na `len(history) <= min_rows` w `src/method.py`, aby sprawdzić, czy test T-01 wykryje przesunięcie granicy minimalnej historii.
+
+| Element | Wynik |
+|---|---|
+| Oczekiwanie dla poprawnego kodu | PASS, prognoza `10 932,13 PLN` |
+| Wynik po mutacji | FAIL: `ValueError: Za krótka historia: 20 wierszy, wymagane co najmniej 20` |
+| Dowód | `data/test/lab7-mutation-t01.log` |
+| Cofnięcie | `git checkout -- src/method.py`; ponowne uruchomienie: 7 passed |
+| Issue | [#18](https://github.com/kollekka/Marabuty/issues/18) — ćwiczenie kontroli mutacyjnej, bez zmian produkcyjnych |
+| Test regresyjny | T-02: dokładnie 20 wierszy jest akceptowane; T-02 został dodany w A4 |
+
+### Ograniczenia oceny A
+
+- T-01 odtwarza ręczny rachunek z `docs/experiment.md` na próbce 25 rekordów. Nie jest to dowód jakości modelu na pełnym rynku; jakość R6 ocenia B.
+- Czas odpowiedzi API/CLI mierzy C; A sprawdza poprawność i obsługę błędów, a nie limit czasu.
+- Testy nie sprawdzają formularza React ani pełnego przepływu HTTP; to zakres B (test integracyjny) i C (automatyzacja/pomiar).
+- Pełny zbiór `data/processed/full-2026-11-01.csv` jest lokalny i nie jest używany w testach A; testy A działają na `sample-clean.csv` i `tmp_path`.
+- Kontrola mutacyjna jest dowodem czułości testu, a nie dowodem braku innych błędów.
