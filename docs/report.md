@@ -95,7 +95,45 @@ Statusy pochodzą z [testów](tests.md). „Spełnione w prototypie” nie oznac
 
 ## 6. Użycie i odtworzenie
 
-[Do uzupełnienia w A4 po utworzeniu taga.]
+Prezentowana wersja to tag `v1.0.0`. Hash commita taga jest zapisany w opisie wydania na GitHubie lub w Issues, a nie w tym pliku — plik jest częścią wersji, którą taguje. Punkt wejścia: [README](../README.md) (instalacja, uruchomienie, dokumentacja) oraz [przewodnik użytkownika](user-guide.md) (dane wejściowe, krok po kroku, interpretacja i błędy).
+
+### 6.1. Instalacja i testy
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Oczekiwane: instalacja bez błędu i **89 passed** (stan przed utworzeniem taga; po zmianie kodu lub danych testy trzeba powtórzyć). Testy pełnego zestawu na wersji raportu: 23,27 s.
+
+### 6.2. Główny przepływ API i CLI
+
+```powershell
+python -m uvicorn app.main:app --port 8000
+python -m src.main --input data/test/forecast-request.json --output results/lab8/demo-01.json
+```
+
+Dla `data/test/forecast-request.json` oczekiwany jest kod 0, prognoza ok. 70 112,82 PLN, przedział ok. 53 302,70–86 922,94 PLN, `around_estimate`, `PLN`, `ridge-used-v1` i `otomoto-2026-11-01`. Wynik CLI nie nadpisuje istniejącego pliku bez `--force`.
+
+### 6.3. Odtworzenie danych i modelu
+
+Pełny przetworzony CSV jest lokalny i nie jest wersjonowany. Odtworzenie wymaga źródłowego `data/full-2026-11-01.csv`:
+
+```powershell
+python scripts/prepare_data.py data/full-2026-11-01.csv data/processed/full-2026-11-01.csv
+python scripts/quality_checks.py data/processed/full-2026-11-01.csv
+python scripts/train_model.py data/processed/full-2026-11-01.csv --output-dir models --coverage 0.8
+```
+
+Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55`, artefakt `ridge-used-v1`. szczegóły: [przetwarzanie](processing.md); metryki: [results/lab6/training-metrics.json](../results/lab6/training-metrics.json).
+
+### 6.4. Sprawdzenie w nowym katalogu i dostęp bez logowania
+
+Wersję odbiera osoba B po utworzeniu taga: `git clone --branch v1.0.0 --single-branch <URL> projekt-odbior`, porównanie `HEAD` z `git rev-parse 'v1.0.0^{commit}'`, instalacja według README, testy oraz poprawny i błędny przypadek. Wynik odbioru trafia do opisu wydania lub Issue; tag nie jest przesuwany. Sprawdzenie linków względnych i dostępu do repozytorium bez logowania wykonano w A5 (wynik poniżej).
+
 
 ## 7. Ograniczenia i rozwój
 
