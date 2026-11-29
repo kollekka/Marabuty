@@ -16,6 +16,11 @@ data/processed/full-*.csv
 data/processed/*.parquet
 data/full-*.parquet
 
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
 # System operacyjny
 .DS_Store
 Thumbs.db

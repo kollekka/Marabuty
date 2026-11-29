@@ -2,7 +2,7 @@
 
 ## Zakres i granice systemu
 
-Projekt docelowo jest aplikacją webową: użytkownik korzysta z formularza React, a backend FastAPI udostępnia prognozę przez `POST /predict`. API i walidacja żądania są już zaimplementowane. Formularz React, wytrenowany model i kalibrator przedziału nadal są planowane; bez zgodnego artefaktu poprawne żądanie otrzymuje `503 model_not_ready`.
+Projekt jest aplikacją webową: użytkownik korzysta z formularza React, a backend FastAPI udostępnia prognozę przez `POST /predict`. API, walidacja żądania, formularz React oraz artefakt modelu z kalibratorem przedziału są zaimplementowane. Gdy artefakt jest nieobecny lub niezgodny z kontraktem, poprawne żądanie nadal otrzymuje `503 model_not_ready`.
 
 Otomoto/OLX jest źródłem migawki danych wykorzystywanej offline. Aplikacja nie odpytuje portalu podczas wyceny. Własny system obejmuje interfejs webowy, walidację żądania, usługę predykcji, artefakt modelu oraz odpowiedź API. Baza danych i historia pojedynczych wycen nie należą do zakresu MVP.
 
@@ -16,9 +16,10 @@ Model danych jest opisany osobno: [model logiczny](data-model.md), [model fizycz
 | `scripts/validate_files.py` | istnieje - Lab 5 | Sprawdza manifest, `run.json`, `comparison.csv`, `observations.csv` i `sample-clean.csv`: pola, typy, zakresy, klucze, daty, SHA256 i skończoność. Nie zastępuje walidatora danych treningowych #7. |
 | `scripts/train_model.py` i `models/` | istnieją - Lab 6 | Trenuje Ridge na pełnym przetworzonym zbiorze tylko dla `new_used = Używane`, kalibruje przedział i zapisuje `models/price-ridge.joblib`, `models/manifest.json` oraz `results/lab6/training-metrics.json`. |
 | `src/data_loader.py` | istnieje - Lab 6 | Wczytuje i waliduje przetworzony CSV przed treningiem: brak pliku/kolumny, wartości nieliczbowe, `NaN`, zakresy, duplikaty `id` i daty. Nie imputuje. |
+| `scripts/validate_training_data.py` | istnieje - #7 | Waliduje dokładny zestaw `MODEL_FEATURES` + `price_pln`, braki, zakresy, skończoność, `new_used = Używane`, daty i opcjonalną chronologię. Jest wywoływany przez `scripts/train_model.py` przed treningiem. |
 | `app/main.py`, `app/schemas.py` | istnieją - Lab 5 | `POST /predict`, walidacja pól, porównanie ceny z przedziałem oraz odpowiedzi 400/422/500/503. Sukces wymaga zgodnego artefaktu modelu. |
 | `app/runtime.py` | istnieje - kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt `ridge-used-v1` jest dostępny. |
-| Formularz React | planowany | Zbiera dane auta i cenę oferty, pokazuje prognozę, przedział oraz ocenę ceny. |
+| Formularz React | istnieje — `frontend/`, #3 | Zbiera dane auta i cenę oferty, pokazuje prognozę, przedział oraz ocenę ceny; podpowiada wartości pól i obsługuje błędy API. |
 
 Pełny eksport `data/full-2026-11-01.csv` ma 233 040 rekordów. `data/processed/sample-clean.csv` ma 25 rekordów i służy do testów technicznych. Pełny plik przetworzony `data/processed/full-2026-11-01.csv` ma 228 318 rekordów i 81 kolumn, ale pozostaje lokalnie (ok. 90 MB) i nie jest wersjonowany; SHA256 i polecenia odtworzenia są w [przetwarzaniu](processing.md). Artefakt `models/price-ridge.joblib` jest wytrenowany na pełnym zbiorze `Używane` (203 698 rekordów), a nie na próbce 25 rekordów.
 
@@ -48,7 +49,7 @@ Przedział jest wyznaczany metodą split conformal (`split_conformal_abs_residua
 
 | Moduł | Status | Odpowiedzialność i błędy |
 |---|---|---|
-| Formularz React | planowany | Zbiera parametry auta i cenę oferty; pokazuje odpowiedź lub komunikat walidacji/API. Nie oblicza prognozy. |
+| Formularz React | istnieje — `frontend/` | Zbiera parametry auta i cenę oferty; pokazuje odpowiedź lub komunikat walidacji/API. Nie oblicza prognozy. |
 | FastAPI `POST /predict` | istnieje — artefakt dostępny | Weryfikuje JSON/Pydantic, wywołuje runtime, mapuje błędy na HTTP i nie zwraca ceny zastępczej. |
 | Walidator `PredictRequest` | istnieje | Sprawdza wymagane pola, typy, zakresy, dodatkowe pola i cenę ofertową. `new_used` jest ustawiane serwerowo na `Używane`. |
 | `PredictionRuntime.from_files` | istnieje — kontrakt artefaktu | Wczytuje pipeline i manifest; sprawdza wymagane pola manifestu, `scope="Używane"`, `target_transform="log1p"`, dokładną kolejność `features`, niepuste identyfikatory, `interval_coverage` w `(0,1)` oraz obecność pipeline'u i kalibratora. Nie wymaga `schema_version`, `trained_at` ani typów cech — to metadane opcjonalne. Brak lub niezgodność oznacza `model_not_ready`. |
@@ -263,7 +264,7 @@ flowchart LR
     end
 
     subgraph Online["Online — pojedyncza wycena w API"]
-        UI["Formularz React<br/>PLANOWANY"]
+        UI["Formularz React<br/>ISTNIEJE"]
         API["FastAPI POST /predict<br/>ISTNIEJE"]
         Validator["Walidator PredictRequest<br/>ISTNIEJE"]
         Runtime["PredictionRuntime<br/>ISTNIEJE — czeka na artefakt"]

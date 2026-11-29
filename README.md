@@ -26,6 +26,7 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 - [ADR-001: zapis wyników i artefaktu modelu](docs/decisions/001-storage.md)
 - [Przegląd UC-01 (C5)](docs/reviews/uc-01.md)
 - [Zadania Lab 5](docs/issues/data-model.md)
+- [Frontend React — uruchomienie](frontend/README.md)
 - [ERD — kod Mermaid](docs/diagrams/data-model-erd.mmd)
 - [Próbka danych (25 rekordów)](data/raw/sample.csv)
 
@@ -136,6 +137,35 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+## Frontend React — formularz wyceny (#3)
+
+Frontend znajduje się w `frontend/` i realizuje formularz UC-01: parametry
+auta, cenę ofertową, walidację pól, prognozę, przedział i etykietę
+`below_estimate` / `around_estimate` / `above_estimate`. Formularz podpowiada
+marki, modele (na podstawie marki), paliwo, napęd, typ nadwozia i województwo.
+Nie ma logowania ani historii wycen.
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Vite działa na `http://localhost:5173` i proxuje `POST /predict` do API na
+`http://127.0.0.1:8000`, więc backend trzeba uruchomić w osobnym terminalu.
+Inny adres API można ustawić przez `VITE_API_BASE_URL` (np. w `.env.local`);
+API domyślnie dopuszcza CORS dla `http://localhost:5173` i
+`http://127.0.0.1:5173` (lista w `CORS_ORIGINS`). Błędy 400, 422, 500 i 503
+są pokazywane jako komunikaty, bez zastępczej ceny ani wartości `0`.
+
+Testy i build:
+
+```powershell
+cd frontend
+npm test
+npm run build
+```
+
 ## Lab 6: walidacja danych i trening artefaktu
 
 Walidacja przetworzonego zbioru (A):
@@ -145,6 +175,16 @@ python -m src.data_loader data/processed/sample-clean.csv
 ```
 
 Poprawny plik kończy się `Wynik: PASS` i kodem 0. Brak pliku, brak kolumny, tekst zamiast liczby, `NaN`, wartość poza zakresem, duplikat `id` lub niepoprawna data kończą się kodem 1 i komunikatem z nazwą kolumny. Loader nie uzupełnia braków.
+
+Walidator danych treningowych (#7) sprawdza dokładnie `MODEL_FEATURES` +
+`price_pln`, braki, zakresy, skończoność, wyłącznie `new_used = Używane`
+oraz daty. Jest wywoływany również wewnątrz `scripts/train_model.py` przed
+treningiem; błąd zatrzymuje zapis artefaktu.
+
+```powershell
+python scripts/validate_training_data.py data/processed/full-2026-11-01.csv --filter-used
+python scripts/validate_training_data.py data/processed/sample-clean.csv --strict-columns
+```
 
 Pełny przetworzony zbiór jest duży (228 318 rekordów, 81 kolumn, ok. 90 MB), więc pozostaje lokalnie i nie trafia do repozytorium. Odtworzenie i SHA256 opisuje [docs/processing.md](docs/processing.md). Trening artefaktu:
 

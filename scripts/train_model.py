@@ -36,6 +36,7 @@ if str(REPO_ROOT) not in sys.path:
 import joblib  # noqa: E402
 
 from app.runtime import MODEL_FEATURES  # noqa: E402
+from scripts.validate_training_data import validate_training_data  # noqa: E402
 from src.data_loader import DataValidationError, load_dataset  # noqa: E402
 from src.model import (  # noqa: E402
     CATEGORICAL_FEATURES,
@@ -166,6 +167,18 @@ def main() -> int:
             raise DataValidationError(
                 f"Po filtrze Używane zostało {len(used)} rekordów; wymagane co najmniej 20"
             )
+
+        # #7: walidator danych treningowych działa na dokładnie tych kolumnach,
+        # których wymaga model. Jego błąd zatrzymuje trening przed zapisem artefaktu.
+        training_columns = [
+            column for column in ["created_at", *MODEL_FEATURES, "price_pln"]
+            if column in used.columns
+        ]
+        validate_training_data(
+            used[training_columns],
+            allow_extra_columns=False,
+            require_chronology=bool(args.min_created_at or args.max_created_at),
+        )
 
         print(f"Plik wejściowy: {args.input}")
         print(f"Rekordy po filtrze Używane: {len(used)}")

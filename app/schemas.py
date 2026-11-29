@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import (
     BaseModel,
@@ -29,13 +29,13 @@ class PredictRequest(BaseModel):
     model: StrictStr = Field(min_length=1, max_length=100)
     year: StrictInt = Field(ge=1950, le=2027)
     mileage_km: StrictInt = Field(ge=0, le=2_000_000)
-    engine_cc: StrictInt | None = Field(default=None, ge=500, le=8_000)
-    engine_power_km: StrictInt | None = Field(default=None, ge=20, le=2_000)
-    fuel_type: StrictStr | None = Field(default=None, min_length=1, max_length=100)
-    gearbox: Gearbox | None = None
-    transmission: StrictStr | None = Field(default=None, min_length=1, max_length=100)
-    body_type: StrictStr | None = Field(default=None, min_length=1, max_length=100)
-    region: StrictStr | None = Field(default=None, min_length=1, max_length=100)
+    engine_cc: Optional[StrictInt] = Field(default=None, ge=500, le=8_000)
+    engine_power_km: Optional[StrictInt] = Field(default=None, ge=20, le=2_000)
+    fuel_type: Optional[StrictStr] = Field(default=None, min_length=1, max_length=100)
+    gearbox: Optional[Gearbox] = None
+    transmission: Optional[StrictStr] = Field(default=None, min_length=1, max_length=100)
+    body_type: Optional[StrictStr] = Field(default=None, min_length=1, max_length=100)
+    region: Optional[StrictStr] = Field(default=None, min_length=1, max_length=100)
     asking_price_pln: float = Field(ge=1_000, le=5_000_000, allow_inf_nan=False)
 
     @field_validator(

@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.runtime import ModelNotReady, PredictionFailure, PredictionRuntime
@@ -28,6 +29,23 @@ def create_app(model_dir: Path | None = None) -> FastAPI:
     api = FastAPI(title="Wycena używanych samochodów", version="0.1.0")
     api.state.model_dir = model_dir or Path(os.environ.get("MODEL_DIR", "models"))
     api.state.prediction_runtime = None
+
+    # Domyślnie dopuszczamy lokalny serwer Vite. W innym środowisku listę
+    # origins można podać w CORS_ORIGINS (rozdzieloną przecinkami).
+    allowed_origins = [
+        origin.strip()
+        for origin in os.environ.get(
+            "CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        ).split(",")
+        if origin.strip()
+    ]
+    api.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_methods=["POST", "GET"],
+        allow_headers=["Content-Type"],
+    )
 
     @api.exception_handler(RequestValidationError)
     async def request_validation_error_handler(
