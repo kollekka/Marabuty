@@ -1,6 +1,6 @@
 # Realizacja MVP (Lab 6)
 
-Dokument zbiera kontrakt zespołu i wyniki realizacji. Sekcje 1 i 4 oraz podsekcję odtworzenia w sekcji 3 opracowała osoba A (dane, walidacja, konfiguracja). Sekcje 2–3 uzupełnia osoba C (interfejs, integracja), a sekcję 5 osoba B (metoda i ocena usprawnienia).
+Dokument zbiera kontrakt zespołu i wyniki realizacji. Sekcje 1 i 4 oraz podsekcję odtworzenia w sekcji 3 opracował `kollekka` (dane, walidacja, konfiguracja). Sekcje 2–3 uzupełnia `Hjartlos` (interfejs, integracja), a sekcję 5 `MrKabas` (metoda i ocena usprawnienia).
 
 ## 1. Zakres i powiązana dokumentacja
 
@@ -118,4 +118,32 @@ Brakujące lub niejasne kroki: README nie mówił wprost, że pełny plik do tre
 
 ## 5. Ocena usprawnienia implementacji
 
-[Do uzupełnienia przez osobę B — fragment, zmiana przed/po albo uzasadnienie, próbka i potwierdzenie poprawności.]
+**Autor:** `MrKabas` (metoda i ocena).
+
+### Sprawdzony fragment i powód wyboru
+
+Fragment: `prepare_history` w `src/method.py` — walidacja historii i budowa ramki wejściowej dla pipeline'u. Wybrałem go, bo jest wykonywany przed każdym `forecast`, a w wersji początkowej te same kolumny były przetwarzane dwa razy: raz na potrzeby kontroli danych, drugi raz przy budowie ramki dla modelu. Było to powielone obliczenie: pięć kolumn liczbowych przechodziło `pd.to_numeric`, a osiem kolumn kategorycznych `astype("string").str.strip()` w obu etapach. Fragment nie zawiera dopasowania Ridge, więc jego czas można zmierzyć osobno i nie jest ukryty za kosztem uczenia.
+
+### Zmiana i porównanie przed/po
+
+Zmiana: podczas walidacji zapisuję już przeliczone serie liczbowe (`numeric_values`) i znormalizowane kategorie (`categorical_values`), a następnie używam ich do zbudowania ramki `clean`. Nie zmieniam reguł walidacji, nie usuwam żadnego sprawdzenia i nie zmieniam kolejności cech ani hiperparametrów. Dzięki temu każda kolumna jest konwertowana lub normalizowana tylko raz.
+
+Pomiar: pierwsze 20 000 wierszy `data/processed/full-2026-11-01.csv` (81 kolumn), 7 pomiarów po rozgrzewce, ten sam proces i maszyna; Python 3.10.6, pandas 2.3.3, numpy 2.2.6, scikit-learn 1.7.2. Czas dotyczy wyłącznie `prepare_history`, nie całego `forecast`.
+
+| Wersja | min [ms] | mediana [ms] | średnia [ms] | max [ms] | Odcisk ramki |
+|---|---:|---:|---:|---:|---:|
+| przed | 48,38 | 49,25 | 49,28 | 50,58 | 12 864 515 683 809 338 685 |
+| po | 27,56 | 28,86 | 30,05 | 38,38 | 12 864 515 683 809 338 685 |
+| różnica | −20,82 | −20,39 | −19,23 | −12,20 | bez zmian |
+
+Mediana spadła z 49,25 ms do 28,86 ms, czyli o 20,39 ms (−41,4%; około 1,71× szybciej). Pojedyncze pomiary wahają się, dlatego podaję min/medianę/średnią/max, a nie tylko najlepszy wynik.
+
+### Próbka, warunki i potwierdzenie poprawności
+
+- Próbka: pierwsze 20 000 wierszy pełnego przetworzonego zbioru; plik pozostaje lokalny i jest ignorowany przez git, zgodnie z `docs/processing.md`. Ten sam plik i ta sama liczba wierszy były użyte przed i po zmianie.
+- Odcisk `pd.util.hash_pandas_object(prepared, index=True).sum()` jest identyczny przed i po: `12864515683809338685`. Oznacza to, że przygotowana ramka ma te same wartości i ten sam układ wierszy.
+- `python -m pytest tests/test_method.py -q` → 9 passed; wynik dla `row_index=8` nadal wynosi 10 932,13 PLN, zgodnie z ręcznym rachunkiem z `docs/experiment.md`.
+- `python -m pytest -q` → 73 passed. Testy błędów (pusta i za krótka historia, puste wejście, tekst i cena niedodatnia, niepoprawne pole pojazdu) nadal przechodzą, więc kontrola danych nie została osłabiona.
+- Odtworzenie pomiaru: `python scripts/benchmark_method.py data/processed/full-2026-11-01.csv --rows 20000 --repeats 7`.
+
+Ograniczenie: pomiar dotyczy jednej maszyny i jednej próbki; nie jest benchmarkiem całego API ani gwarancją takiego samego zysku na innym sprzęcie. Nie zmieniano metody Ridge ani wyniku modelu — zmiana dotyczy tylko sposobu przygotowania tej samej ramki wejściowej.
