@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-11-29T20:19:16Z",
+  "input": {
+    "make": "Toyota",
+    "model": "Corolla",
+    "year": 2020,
+    "mileage_km": 65000,
+    "engine_cc": 1798,
+    "engine_power_km": 122,
+    "fuel_type": "Hybryda",
+    "gearbox": "Automatyczna",
+    "transmission": "Na przednie koła",
+    "body_type": "Kompakt",
+    "region": "Mazowieckie",
+    "asking_price_pln": 64000.0
+  },
+  "result": {
+    "estimated_price_pln": 70112.81807144648,
+    "prediction_interval_pln": {
+      "lower": 53302.70068944387,
+      "upper": 86922.9354534491
+    },
+    "asking_price_pln": 64000.0,
+    "comparison": "around_estimate",
+    "currency": "PLN",
+    "method": "ridge_log_linear",
+    "model_version": "ridge-used-v1",
+    "data_version": "otomoto-2026-11-01"
+  }
+}

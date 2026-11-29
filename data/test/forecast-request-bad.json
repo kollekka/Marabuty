@@ -1,0 +1,13 @@
+{
+  "make": "Toyota",
+  "year": 2020,
+  "mileage_km": 65000,
+  "engine_cc": 1798,
+  "engine_power_km": 122,
+  "fuel_type": "Hybryda",
+  "gearbox": "Automatyczna",
+  "transmission": "Na przednie koła",
+  "body_type": "Kompakt",
+  "region": "Mazowieckie",
+  "asking_price_pln": 64000
+}
