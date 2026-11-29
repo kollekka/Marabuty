@@ -83,7 +83,7 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 
 ### 4.6. Przegląd zmiany od `kollekka` (B4)
 
-**Przeglądana zmiana:** `src/data_loader.py` — walidacja danych wejściowych (`load_dataset`, `validate_dataset`, funkcje `_check_*`) z [PR #14](https://github.com/kollekka/Marabuty/pull/14), autor `kollekka` (Adrian Świeca). Pełny przegląd z linkiem do komentarza: [komentarz w PR #14](https://github.com/kollekka/Marabuty/pull/14#issuecomment-7261626885).
+**Przeglądana zmiana:** `src/data_loader.py` — walidacja danych wejściowych (`load_dataset`, `validate_dataset`, funkcje `_check_*`) z [PR #14](https://github.com/kollekka/Marabuty/pull/14), autor `kollekka` (Adrian Świeca). Pełny przegląd z linkiem do komentarza: [komentarz w PR #14](https://github.com/kollekka/Marabuty/pull/14#issuecomment-7261626885). Zadanie B1–B5 jest w [PR #19](https://github.com/kollekka/Marabuty/pull/19).
 
 | Kryterium | Ustalenie |
 |---|---|
