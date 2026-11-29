@@ -160,7 +160,7 @@ Uwagi do ERD:
   `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `new_used`, `region`.
 - Jednostki: `price_pln` i `asking_price_pln` w PLN, `mileage_km` w km, `engine_cc` w cm³, `engine_power_km` w KM, `year` jako rok produkcji.
 - `city` nie jest predyktorem w obecnym modelu. `generation` i flagi wyposażenia nie wchodzą do pierwszego modelu z powodu braków i ryzyka przeuczenia.
-- W migawce `gearbox` przyjmuje wartości `Manualna` i `Automatyczna`. API dopuszcza dodatkowo `Półautomatyczna` jako wartość forward-compatible; `OneHotEncoder(handle_unknown="ignore")` obsłuży kategorię spoza danych treningowych. Model danych **nie dodaje** tej wartości do migawki. Decyzja o usunięciu z API albo pozostawieniu należy do #9 F4 i #11; C nie zmienia `app/schemas.py`.
+- W migawce `gearbox` przyjmuje wartości `Manualna` i `Automatyczna`. API dopuszcza dodatkowo `Półautomatyczna` jako wartość forward-compatible; `OneHotEncoder(handle_unknown="ignore")` obsłuży kategorię spoza danych treningowych. Model danych **nie dodaje** tej wartości do migawki. #9 F4 rozstrzygnięto dokumentacyjnie w słowniku danych; ewentualne usunięcie z `app/schemas.py` pozostaje w #11.
 - `id` jest kluczem wiersza i nie jest cechą modelu. `created_at` pozostaje w danych, bo pozwala na podział czasowy w przyszłości, ale UC-01 dotyczy jednego samochodu i nie wymaga ciągłości dat.
 
 ## Mapowanie nazw logicznych na implementację

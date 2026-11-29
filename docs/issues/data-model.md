@@ -23,7 +23,7 @@ Indeks zgłoszeń GitHub dla części C. Zasada: **mało i konkretnie** — każ
 
 | Temat | Gdzie jest już ujęty | Decyzja |
 |---|---|---|
-| `gearbox` / `Półautomatyczna` | #9 F4 i #11 | Nie tworzymy nowego issue; decyzja o usunięciu/zostawieniu należy do właścicieli tych zadań. |
+| `gearbox` / `Półautomatyczna` | #9 F4 i #11 | Nie tworzymy nowego issue. #9 rozstrzygnął dokumentacyjnie: wartość jest forward-compatible i nie występuje w migawce; ewentualne usunięcie z API należy do #11. |
 | C5 — przegląd UC-01 | #9 (komentarz C5) | Nie tworzymy nowego issue; #12 zamknięte jako duplikat. |
 | Nazwy `PredictRequest` / `PredictResponse` | #9 F1/F2 oraz poprawki w modelu C | Nie tworzymy nowego issue; model C używa nazw z implementacji. |
 | `run.json` i metadane wyników | #8 (kontrakt) i #11 (walidacja) | Nie tworzymy nowego issue; jeśli trzeba dopisać `method`, to uzupełnienie #8, nie nowe zgłoszenie. |
@@ -48,3 +48,4 @@ Indeks zgłoszeń GitHub dla części C. Zasada: **mało i konkretnie** — każ
 | C3 — ADR | [`docs/decisions/001-storage.md`](../decisions/001-storage.md) — decyzja, alternatywy, koszty, zespół, warunek ponownego rozważenia |
 | C4 — zadania | ten dokument + zgłoszenia #6–#9 i #11 |
 | C5 — przegląd | [`docs/reviews/uc-01.md`](../reviews/uc-01.md) + [#9](https://github.com/kollekka/Marabuty/issues/9) |
+
