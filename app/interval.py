@@ -1,106 +1,68 @@
-"""Kalibracja przedziału niepewności prognozy ceny (R2).
+"""Kalibracja przedziału niepewności prognozy (split conformal).
 
-Metoda: split conformal na resztach w skali ``log1p(price_pln)``. Pipeline
-uczy się na zbiorze treningowym, kalibrator wyznacza kwantyl bezwzględnych
-reszt na osobnym zbiorze kalibracyjnym, a zbiór testowy służy wyłącznie do
-raportowania pokrycia i szerokości przedziału. Dzięki temu kalibracja nie
-korzysta z danych testowych.
+Kalibrator jest zapisywany razem z pipeline'em w artefakcie joblib. Runtime
+wywołuje ``predict_interval(point_prediction_pln, feature_frame)`` i wymaga
+skończonych, dodatnich granic zawierających prognozę punktową.
 
-Przedział jest symetryczny w logarytmie ceny:
-
-    log1p(lower) = log1p(point) - q
-    log1p(upper) = log1p(point) + q
-
-gdzie ``q`` to skorygowany skończoną próbą kwantyl reszt. Taka konstrukcja
-daje granice dodatnie i zawsze zawiera prognozę punktową. Pokrycie nominalne
-jest parametrem manifestu (``interval_coverage``).
+Metoda jest wstępna: kwantyl bezwzględnych reszt z osobnego zbioru
+kalibracyjnego. Poziom pokrycia i metodę trzeba zweryfikować na pełnym
+zbiorze (zadanie #4). Kalibrator nie używa cech z przyszłości: reszty liczone
+są tylko na wierszach kalibracyjnych, a model jest dopasowany na train.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Sequence
 
 import numpy as np
 import pandas as pd
 
 
 @dataclass(frozen=True)
-class LogResidualIntervalCalibrator:
-    """Kalibrator przedziału oparty na kwantylu reszt w skali log1p."""
+class SplitConformalCalibrator:
+    """Kwantyl bezwzględnych reszt w PLN i nominalne pokrycie."""
 
-    residual_quantile: float
+    absolute_residual_quantile_pln: float
     coverage: float
-    calibration_rows: int
-    method: str = "split_conformal_log_residual"
-
-    def __post_init__(self) -> None:
-        if not math.isfinite(self.residual_quantile) or self.residual_quantile < 0:
-            raise ValueError("kwantyl reszt musi być skończoną nieujemną liczbą")
-        if not math.isfinite(self.coverage) or not 0 < self.coverage < 1:
-            raise ValueError("pokrycie musi być w przedziale (0, 1)")
-        if self.calibration_rows <= 0:
-            raise ValueError("liczba wierszy kalibracyjnych musi być dodatnia")
 
     @classmethod
-    def from_residuals(
+    def fit(
         cls,
-        log_residuals: np.ndarray | pd.Series,
-        coverage: float,
+        actual_pln: Sequence[float],
+        predicted_pln: Sequence[float],
         *,
-        calibration_rows: int | None = None,
-    ) -> "LogResidualIntervalCalibrator":
-        """Dopasowuje kwantyl do bezwzględnych reszt ``log1p``.
+        coverage: float = 0.8,
+    ) -> "SplitConformalCalibrator":
+        if not 0 < coverage < 1:
+            raise ValueError("coverage musi być w przedziale (0, 1)")
 
-        Stosujemy kwantyl zgodny z poprawną kalibracją conformal dla
-        skończonej próby: rząd ``ceil((n + 1) * coverage)``. Jeśli rząd
-        przekracza liczbę obserwacji, używamy największej reszty.
-        """
-        residuals = np.asarray(log_residuals, dtype=float).ravel()
-        if residuals.size == 0:
-            raise ValueError("brak reszt do kalibracji")
-        if not np.all(np.isfinite(residuals)):
-            raise ValueError("reszty kalibracyjne muszą być skończone")
-        residuals = np.abs(residuals)
-        if not math.isfinite(coverage) or not 0 < coverage < 1:
-            raise ValueError("pokrycie musi być w przedziale (0, 1)")
+        actual = np.asarray(actual_pln, dtype=float)
+        predicted = np.asarray(predicted_pln, dtype=float)
+        if actual.size == 0 or actual.size != predicted.size:
+            raise ValueError("rzeczywiste i przewidywane ceny muszą mieć równą, niezerową długość")
+        if not (np.isfinite(actual).all() and np.isfinite(predicted).all()):
+            raise ValueError("reszty kalibracji muszą być skończone")
+        if (predicted <= 0).any():
+            raise ValueError("prognozy kalibracji muszą być dodatnie")
 
-        n = int(residuals.size)
-        rank = min(n, max(1, math.ceil((n + 1) * coverage)))
-        quantile = float(np.sort(residuals)[rank - 1])
-        return cls(
-            residual_quantile=quantile,
-            coverage=coverage,
-            calibration_rows=int(calibration_rows or n),
-        )
+        residuals = np.abs(actual - predicted)
+        quantile = float(np.quantile(residuals, coverage, method="higher"))
+        return cls(max(0.0, quantile), float(coverage))
 
     def predict_interval(
-        self,
-        point_prediction_pln: float,
-        feature_frame: pd.DataFrame | None = None,
+        self, point_prediction_pln: float, feature_frame: pd.DataFrame
     ) -> tuple[float, float]:
-        """Zwraca dodatnie granice przedziału zawierające prognozę punktową.
-
-        ``feature_frame`` jest częścią kontraktu ``IntervalCalibrator``, ale
-        ta metoda nie zależy od cech — reszty są globalne.
-        """
-        try:
-            point = float(point_prediction_pln)
-        except (TypeError, ValueError) as error:
-            raise ValueError("prognoza punktowa musi być liczbą") from error
+        point = float(point_prediction_pln)
+        quantile = float(self.absolute_residual_quantile_pln)
         if not math.isfinite(point) or point <= 0:
             raise ValueError("prognoza punktowa musi być skończoną dodatnią liczbą")
+        if not math.isfinite(quantile) or quantile < 0:
+            raise ValueError("kwantyl reszt musi być skończoną nieujemną liczbą")
 
-        log_point = math.log1p(point)
-        lower = math.expm1(log_point - self.residual_quantile)
-        upper = math.expm1(log_point + self.residual_quantile)
-
-        # expm1 może dać wartość <= 0 tylko dla bardzo szerokich przedziałów;
-        # w takim przypadku zatrzymujemy dodatnią granicę blisko zera.
-        if not math.isfinite(lower) or lower <= 0:
-            lower = min(point, 1.0)
-        if not math.isfinite(upper):
-            upper = point
-        lower = min(lower, point)
-        upper = max(upper, point)
+        lower = max(1.0, point - quantile)
+        upper = point + quantile
+        if lower > point or upper < point:
+            raise ValueError("przedział musi zawierać prognozę punktową")
         return float(lower), float(upper)

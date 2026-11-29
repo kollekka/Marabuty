@@ -1,5 +1,0 @@
-﻿method,importance_method,n_train,n_test,mae_pln,rmse_pln,r2,mape_pct
-random_forest,impurity_feature_importance,162958,40740,12775.9267,38551.6367,0.8395,22.0925
-hist_gradient_boosting,permutation_importance_neg_mae,162958,40740,12914.3548,37929.3782,0.8446,21.6766
-ridge,grouped_standardized_coefficients,162958,40740,14048.3598,37267.5927,0.85,24.4954
-baseline,,162958,40740,31391.6316,63154.2305,0.5693,67.2084

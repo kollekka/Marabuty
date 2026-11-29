@@ -1,5 +1,4 @@
 {
-  "schema_version": "1.0",
   "model_version": "ridge-used-v1",
   "data_version": "otomoto-2026-11-01",
   "method": "ridge_log_linear",
@@ -19,37 +18,41 @@
     "region"
   ],
   "scope": "Używane",
-  "interval_method": "split_conformal_log_residual",
-  "interval_coverage": 0.9,
-  "trained_at": "2026-11-29T18:54:44Z",
+  "interval_method": "split_conformal_abs_residual",
+  "interval_coverage": 0.8,
+  "trained_at": "2026-11-29T18:53:43Z",
   "training_rows": 142588,
   "calibration_rows": 30555,
   "test_rows": 30555,
-  "input_sha256": "b9d374a3de9b9b6f46b8e48644e957c546c7c7881e0bf4433e292b3583a065cc",
-  "source_file": "data/processed/full-2026-11-01.csv",
-  "snapshot_date": "2026-11-01",
-  "row_count": 228318,
-  "column_count": 81,
-  "scope_rows": 203698,
-  "excluded_rows": 24620,
-  "code_commit": "5c0c76b",
-  "data_commit_timestamp": "2026-11-09T21:02:42+01:00",
   "alpha": 1.0,
   "seed": 42,
-  "test_size": 0.15,
-  "calibration_size": 0.15,
-  "residual_quantile_log1p": 0.4528966306236093,
+  "numeric_features": [
+    "year",
+    "mileage_km",
+    "engine_cc",
+    "engine_power_km"
+  ],
+  "categorical_features": [
+    "make",
+    "model",
+    "fuel_type",
+    "gearbox",
+    "transmission",
+    "body_type",
+    "new_used",
+    "region"
+  ],
+  "source_file": "data\\processed\\full-2026-11-01.csv",
+  "input_sha256": "383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55",
+  "snapshot_date": "2026-11-01",
+  "row_count": 203698,
+  "column_count": 81,
   "metrics": {
-    "mae_pln": 14241.765158357988,
-    "rmse_pln": 38676.517204240685,
-    "r2": 0.8442880797831087,
-    "mape_pct": 24.3042118545958
-  },
-  "interval_metrics": {
-    "empirical_coverage": 0.899721813123875,
-    "mean_interval_width_pln": 67028.8183526488,
-    "median_interval_width_pln": 43090.11075823786,
-    "min_lower_pln": 462.83615385478276,
-    "max_upper_pln": 4955902.106270655
+    "mae_pln": 14274.894451121343,
+    "rmse_pln": 38889.936027357755,
+    "r2": 0.8425648872814104,
+    "mape_pct": 24.318778599241593,
+    "interval_coverage_empirical": 0.8023236786123384,
+    "interval_mean_width_pln": 33046.70996448795
   }
 }

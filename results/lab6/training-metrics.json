@@ -1,0 +1,23 @@
+{
+  "model_version": "ridge-used-v1",
+  "data_version": "otomoto-2026-11-01",
+  "method": "ridge_log_linear",
+  "interval_method": "split_conformal_abs_residual",
+  "interval_coverage_nominal": 0.8,
+  "alpha": 1.0,
+  "seed": 42,
+  "source_file": "data\\processed\\full-2026-11-01.csv",
+  "input_sha256": "383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55",
+  "rows_after_scope_filter": 203698,
+  "n_train": 142588,
+  "n_calibration": 30555,
+  "n_test": 30555,
+  "test": {
+    "mae_pln": 14274.894451121343,
+    "rmse_pln": 38889.936027357755,
+    "r2": 0.8425648872814104,
+    "mape_pct": 24.318778599241593,
+    "interval_coverage_empirical": 0.8023236786123384,
+    "interval_mean_width_pln": 33046.70996448795
+  }
+}

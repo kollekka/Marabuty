@@ -49,7 +49,7 @@ Pełny eksport `data/full-2026-11-01.csv` ma ten sam schemat co próbka: 233 040
 | `mileage_km` | Przebieg | liczba całkowita | km | `93525` | Nie (0/25) |
 | `price_pln` | Cena ofertowa | liczba całkowita | PLN | `830900` | Nie (0/25) |
 | `fuel_type` | Rodzaj paliwa | tekst | — | `Hybryda` | Nie (0/25) |
-| `gearbox` | Rodzaj skrzyni biegów | tekst | `Manualna` lub `Automatyczna` | `Automatyczna` | Nie (0/25) |
+| `gearbox` | Rodzaj skrzyni biegów | tekst | `Manualna` lub `Automatyczna`; kontrakt API przyjmuje też `Półautomatyczna` jako wartość forward-compatible | `Automatyczna` | Nie (0/25) |
 | `transmission` | Napęd | tekst | — | `4x4 (dołączany automatycznie)` | Tak (4/25) |
 | `engine_cc` | Pojemność silnika | liczba całkowita | cm³ | `3982` | Nie (0/25) |
 | `engine_power_km` | Moc silnika | liczba całkowita | KM | `612` | Nie (0/25) |
@@ -200,6 +200,8 @@ has_heated_mirrors, has_vin, has_registration
 | Mediana | `engine_cc`, `engine_power_km`, `door_count`, `seats`, `photo_count`, `airbags_count` | Mediana jest odporna na wartości odstające i zachowuje rozkład zmiennej |
 | Etykieta `Nieznana` | `generation`, `transmission`, `color_type`, `country_origin`, `seller_type`, `ac_type`, `cruise_type`, `alloy_wheels_type`, `headlights_type`, `drive_type` | Brak informacji jest osobną kategorią, a nie zgadywaną wartością |
 | Wartość `0` | `damaged`, `registered_pl`, `first_owner`, `no_accident`, `service_aso`, `imported`, wszystkie `has_*` | Zgodne z semantyką źródła: `0` znaczy „nie zadeklarowano w ogłoszeniu” |
+
+`gearbox` nie jest uzupełniany etykietą `Nieznana`: 4 057 braków w pełnym eksporcie zostaje jako `NaN`, a imputer w pipeline modelu wybiera najczęstszą wartość. Dzięki temu kontrola „Dozwolone kategorie” sprawdza wyłącznie `Manualna`/`Automatyczna` i przechodzi na pełnym zbiorze. API przyjmuje dodatkowo `Półautomatyczna` (forward-compatible), choć wartość nie występuje w migawce; decyzję o jej pozostawieniu lub usunięciu rozstrzyga #11.
 
 Brak nowych pól, więc nie ma wzorów do opisania — skrypt nie liczy żadnych wskaźników pochodnych.
 

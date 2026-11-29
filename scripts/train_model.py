@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
-"""Trenuje Ridge i kalibrator przedziału niepewności na pełnym zbiorze Używane.
+"""Trening artefaktu modelu dla ``POST /predict``.
 
-Skrypt realizuje część R2: pipeline uczy się na train, kalibrator wyznacza
-kwantyl reszt na osobnym zbiorze kalibracyjnym, a test służy wyłącznie do
-raportowania metryk punktowych oraz empirycznego pokrycia przedziału.
-Kalibracja nie widzi testu.
+Skrypt czyta przetworzony CSV, ogranicza dane do ``new_used = Używane``,
+trenuje pipeline Ridge na ``log1p(price_pln)``, kalibruje przedział metodą
+split conformal i zapisuje:
 
-Zapis artefaktu jest atomowy: ``models/price-ridge.joblib`` i
-``models/manifest.json`` powstają dopiero po poprawnym treningu i walidacji.
-Manifest zawiera pola wymagane przez ``app/runtime.py`` oraz metadane
-odtwarzalności (wersja danych, SHA256 wejścia, liczby wierszy, metryki).
+- ``models/price-ridge.joblib`` - mapa ``pipeline`` + ``interval_calibrator``,
+- ``models/manifest.json`` - metadane wymagane przez runtime,
+- ``results/lab6/training-metrics.json`` - metryki i liczebności.
 
 Uruchomienie::
 
     python scripts/train_model.py data/processed/full-2026-11-01.csv \
-        --data-version otomoto-2026-11-01 --model-version ridge-used-v1
+        --output-dir models --coverage 0.8
 
-Pełna walidacja schematu i zakresów danych treningowych należy do #7.
-Ten skrypt sprawdza tylko warunki potrzebne do bezpiecznego treningu i
-kalibracji.
+Skrypt nie nadpisuje istniejącego artefaktu bez ``--force``. Brak kolumn,
+brak danych lub błąd zapisu kończy się kodem różnym od zera.
 """
 
 from __future__ import annotations
@@ -26,64 +23,56 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
-import re
-import subprocess
+import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import joblib
-import numpy as np
-import pandas as pd
-from sklearn.model_selection import train_test_split
+# Uruchomienie ``python scripts/train_model.py`` ma widzieć ``app`` i ``src``.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+import joblib  # noqa: E402
 
-from app.interval import LogResidualIntervalCalibrator
-from app.modeling import (
-    MODEL_FEATURES,
+from app.runtime import MODEL_FEATURES  # noqa: E402
+from src.data_loader import DataValidationError, load_dataset  # noqa: E402
+from src.model import (  # noqa: E402
+    CATEGORICAL_FEATURES,
     NUMERIC_FEATURES,
-    REQUIRED_COLUMNS,
-    TARGET,
-    build_pipeline,
-    compute_metrics,
-    point_predictions,
+    bundle_for_joblib,
+    train_bundle,
 )
 
-MIN_ROWS = 60
-DEFAULT_COVERAGE = 0.9
-MODEL_METHOD = "ridge_log_linear"
+MODEL_FILENAME = "price-ridge.joblib"
+MANIFEST_FILENAME = "manifest.json"
+INTERVAL_METHOD = "split_conformal_abs_residual"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Trenuje Ridge i kalibrator przedziału na danych Używane."
+        description="Trenuje Ridge i zapisuje artefakt oraz manifest dla API."
     )
-    parser.add_argument("input", type=Path, help="przetworzony CSV z kolumnami modelu")
+    parser.add_argument("input", type=Path, help="przetworzony plik CSV (po prepare_data.py)")
     parser.add_argument(
-        "--model-dir",
+        "--output-dir",
         type=Path,
         default=Path("models"),
         help="katalog na price-ridge.joblib i manifest.json (domyślnie models)",
     )
-    parser.add_argument(
-        "--data-version",
-        required=True,
-        help="identyfikator migawki, np. otomoto-2026-11-01",
-    )
-    parser.add_argument(
-        "--model-version",
-        default="ridge-used-v1",
-        help="identyfikator wersji modelu (domyślnie ridge-used-v1)",
-    )
+    parser.add_argument("--alpha", type=float, default=1.0, help="kara L2 Ridge (domyślnie 1.0)")
     parser.add_argument(
         "--coverage",
         type=float,
-        default=DEFAULT_COVERAGE,
-        help="nominalne pokrycie przedziału w (0, 1), domyślnie 0.9",
+        default=0.8,
+        help="nominalne pokrycie przedziału, w przedziale (0,1) (domyślnie 0.8)",
+    )
+    parser.add_argument("--seed", type=int, default=42, help="ziarno podziału (domyślnie 42)")
+    parser.add_argument(
+        "--calibration-size",
+        type=float,
+        default=0.15,
+        help="udział zbioru kalibracyjnego (domyślnie 0.15)",
     )
     parser.add_argument(
         "--test-size",
@@ -92,23 +81,35 @@ def parse_args() -> argparse.Namespace:
         help="udział zbioru testowego (domyślnie 0.15)",
     )
     parser.add_argument(
-        "--calibration-size",
-        type=float,
-        default=0.15,
-        help="udział zbioru kalibracyjnego (domyślnie 0.15)",
-    )
-    parser.add_argument("--seed", type=int, default=42, help="ziarno podziału (domyślnie 42)")
-    parser.add_argument(
-        "--alpha",
-        type=float,
-        default=1.0,
-        help="kara L2 Ridge; wartość z kontraktu to 1.0",
+        "--model-version",
+        default="ridge-used-v1",
+        help="identyfikator wersji modelu w manifeście",
     )
     parser.add_argument(
-        "--results-dir",
+        "--data-version",
+        default="otomoto-2026-11-01",
+        help="identyfikator wersji danych w manifeście",
+    )
+    parser.add_argument(
+        "--metrics-output",
         type=Path,
-        default=Path("results/model-evaluation"),
-        help="katalog na podsumowanie metryk (domyślnie results/model-evaluation)",
+        default=Path("results/lab6/training-metrics.json"),
+        help="plik z metrykami treningu",
+    )
+    parser.add_argument(
+        "--min-created-at",
+        default=None,
+        help="opcjonalna dolna granica okna migawki dla created_at",
+    )
+    parser.add_argument(
+        "--max-created-at",
+        default=None,
+        help="opcjonalna górna granica okna migawki dla created_at",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="pozwala nadpisać istniejący artefakt i plik metryk",
     )
     return parser.parse_args()
 
@@ -118,307 +119,144 @@ def sha256_file(path: Path) -> str:
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
-    return digest.hexdigest()
+    return digest.hexdigest().upper()
 
 
-def git_commit() -> str:
-    try:
-        return subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return "unknown"
+def json_safe(value):
+    if isinstance(value, dict):
+        return {key: json_safe(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [json_safe(item) for item in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
 
 
-def commit_timestamp() -> str:
-    try:
-        return subprocess.run(
-            ["git", "log", "-1", "--format=%cI"],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return ""
-
-
-def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def snapshot_date(data_version: str) -> str | None:
-    match = re.search(r"(\d{4}-\d{2}-\d{2})", data_version)
-    return match.group(1) if match else None
-
-
-def validate_training_frame(df: pd.DataFrame) -> None:
-    missing_columns = [column for column in REQUIRED_COLUMNS if column not in df.columns]
-    if missing_columns:
-        raise ValueError(f"brak wymaganych kolumn: {', '.join(missing_columns)}")
-
-    if "new_used" not in df.columns:
-        raise ValueError("brak kolumny new_used; nie można wybrać zakresu Używane")
-
-    missing_values = df[REQUIRED_COLUMNS].isna().sum()
-    if int(missing_values.sum()) > 0:
-        columns = ", ".join(missing_values[missing_values > 0].index)
-        raise ValueError(f"braki wartości w kolumnach: {columns}")
-
-    numeric = df[NUMERIC_FEATURES + [TARGET]].apply(pd.to_numeric, errors="coerce")
-    if numeric.isna().any().any() or not np.isfinite(numeric.to_numpy(dtype=float)).all():
-        raise ValueError("kolumny liczbowe muszą być skończone i mieć poprawne typy")
-
-    if (numeric[TARGET] <= 0).any():
-        raise ValueError("price_pln musi być dodatnie")
-
-
-def split_frames(
-    df: pd.DataFrame, test_size: float, calibration_size: float, seed: int
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    if not 0 < test_size < 1:
-        raise ValueError("--test-size musi być w przedziale (0, 1)")
-    if not 0 < calibration_size < 1:
-        raise ValueError("--calibration-size musi być w przedziale (0, 1)")
-    if test_size + calibration_size >= 1:
-        raise ValueError("suma --test-size i --calibration-size musi być mniejsza od 1")
-
-    train_and_calibration, test = train_test_split(
-        df, test_size=test_size, random_state=seed, shuffle=True
-    )
-    calibration_fraction = calibration_size / (1 - test_size)
-    train, calibration = train_test_split(
-        train_and_calibration,
-        test_size=calibration_fraction,
-        random_state=seed,
-        shuffle=True,
-    )
-    return train, calibration, test
-
-
-def fit_and_evaluate(
-    train: pd.DataFrame,
-    calibration: pd.DataFrame,
-    test: pd.DataFrame,
-    *,
-    alpha: float,
-    coverage: float,
-) -> tuple[object, LogResidualIntervalCalibrator, dict[str, float], dict[str, float]]:
-    features = MODEL_FEATURES
-    pipeline = build_pipeline(alpha=alpha, sparse_output=True, scale_numeric=True)
-    pipeline.fit(train[features], np.log1p(train[TARGET].to_numpy(dtype=float)))
-
-    calibration_log_prediction = pipeline.predict(calibration[features])
-    calibration_residuals = (
-        np.log1p(calibration[TARGET].to_numpy(dtype=float)) - calibration_log_prediction
-    )
-    calibrator = LogResidualIntervalCalibrator.from_residuals(
-        calibration_residuals, coverage
-    )
-
-    point = point_predictions(pipeline, test)
-    actual = test[TARGET].to_numpy(dtype=float)
-    metrics = compute_metrics(actual, point)
-
-    bounds = np.array(
-        [calibrator.predict_interval(float(value)) for value in point], dtype=float
-    )
-    lower = bounds[:, 0]
-    upper = bounds[:, 1]
-    covered = (actual >= lower) & (actual <= upper)
-    widths = upper - lower
-    interval_metrics = {
-        "empirical_coverage": float(np.mean(covered)),
-        "mean_interval_width_pln": float(np.mean(widths)),
-        "median_interval_width_pln": float(np.median(widths)),
-        "min_lower_pln": float(np.min(lower)),
-        "max_upper_pln": float(np.max(upper)),
-    }
-
-    if not np.isfinite(point).all() or (point <= 0).any():
-        raise ValueError("model zwrócił niedodatnią lub nieskończoną prognozę")
-    if not np.isfinite(bounds).all() or (lower <= 0).any():
-        raise ValueError("kalibrator zwrócił niedodatnią lub nieskończoną granicę")
-    if ((lower > point) | (point > upper)).any():
-        raise ValueError("przedział nie zawiera prognozy punktowej")
-
-    return pipeline, calibrator, metrics, interval_metrics
-
-
-def atomic_json(path: Path, payload: dict[str, object]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    os.replace(temporary, path)
-
-
-def atomic_joblib(path: Path, payload: object) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    joblib.dump(payload, temporary)
-    os.replace(temporary, path)
-
-
-def write_evaluation(
-    results_dir: Path,
-    *,
-    data_version: str,
-    model_version: str,
-    interval_method: str,
-    coverage: float,
-    n_train: int,
-    n_calibration: int,
-    n_test: int,
-    metrics: dict[str, float],
-    interval_metrics: dict[str, float],
-    created_at: str,
-) -> Path:
-    path = results_dir / data_version / f"{model_version}.csv"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    row = {
-        "data_version": data_version,
-        "model_version": model_version,
-        "method": MODEL_METHOD,
-        "interval_method": interval_method,
-        "interval_coverage": coverage,
-        "n_train": n_train,
-        "n_calibration": n_calibration,
-        "n_test": n_test,
-        **metrics,
-        **interval_metrics,
-        "generated_at": created_at,
-    }
-    pd.DataFrame([row]).to_csv(path, index=False, encoding="utf-8-sig")
-    return path
+def refuse_overwrite(paths: list[Path], force: bool) -> None:
+    existing = [path for path in paths if path.exists()]
+    if existing and not force:
+        joined = ", ".join(str(path) for path in existing)
+        raise FileExistsError(
+            f"Plik wynikowy już istnieje: {joined}; użyj --force, aby nadpisać"
+        )
 
 
 def main() -> int:
     args = parse_args()
-
-    if not args.input.is_file():
-        print(f"Błąd: nie znaleziono pliku wejściowego: {args.input}", file=sys.stderr)
-        return 1
-    if not 0 < args.coverage < 1:
-        print("Błąd: --coverage musi być w przedziale (0, 1)", file=sys.stderr)
-        return 1
+    model_path = args.output_dir / MODEL_FILENAME
+    manifest_path = args.output_dir / MANIFEST_FILENAME
+    metrics_path = args.metrics_output
 
     try:
-        df = pd.read_csv(args.input, encoding="utf-8-sig", low_memory=False)
-        validate_training_frame(df)
-    except Exception as error:
+        refuse_overwrite([model_path, manifest_path, metrics_path], args.force)
+    except FileExistsError as error:
         print(f"Błąd: {error}", file=sys.stderr)
         return 1
 
-    total_rows = len(df)
-    total_columns = len(df.columns)
-    used = df[df["new_used"].astype(str).str.strip() == "Używane"].copy()
-    excluded = total_rows - len(used)
-    if len(used) < MIN_ROWS:
-        print(
-            f"Błąd: za mało rekordów Używane: {len(used)}, wymagane co najmniej {MIN_ROWS}",
-            file=sys.stderr,
-        )
-        return 1
-    if excluded:
-        print(f"Uwaga: pominięto {excluded} rekordów poza zakresem Używane.")
-
     try:
-        train, calibration, test = split_frames(
-            used, args.test_size, args.calibration_size, args.seed
+        dataset = load_dataset(
+            args.input,
+            min_created_at=args.min_created_at,
+            max_created_at=args.max_created_at,
         )
-        pipeline, calibrator, metrics, interval_metrics = fit_and_evaluate(
-            train, calibration, test, alpha=args.alpha, coverage=args.coverage
+        used = dataset[
+            dataset["new_used"].astype("string").str.strip().eq("Używane")
+        ].reset_index(drop=True)
+        if len(used) < 20:
+            raise DataValidationError(
+                f"Po filtrze Używane zostało {len(used)} rekordów; wymagane co najmniej 20"
+            )
+
+        print(f"Plik wejściowy: {args.input}")
+        print(f"Rekordy po filtrze Używane: {len(used)}")
+        print(
+            f"Podział: test={args.test_size}, kalibracja={args.calibration_size}, "
+            f"seed={args.seed}, alpha={args.alpha}, coverage={args.coverage}"
         )
-    except Exception as error:
-        print(f"Błąd: trening lub kalibracja nie powiodły się: {error}", file=sys.stderr)
+
+        result = train_bundle(
+            used,
+            alpha=args.alpha,
+            coverage=args.coverage,
+            seed=args.seed,
+            calibration_size=args.calibration_size,
+            test_size=args.test_size,
+        )
+    except (DataValidationError, ValueError) as error:
+        print(f"Błąd: {error}", file=sys.stderr)
         return 1
 
-    created_at = utc_now()
-    manifest = {
-        "schema_version": "1.0",
+    metrics = {
         "model_version": args.model_version,
         "data_version": args.data_version,
-        "method": MODEL_METHOD,
+        "method": "ridge_log_linear",
+        "interval_method": INTERVAL_METHOD,
+        "interval_coverage_nominal": args.coverage,
+        "alpha": args.alpha,
+        "seed": args.seed,
+        "source_file": str(args.input),
+        "input_sha256": sha256_file(args.input),
+        "rows_after_scope_filter": len(used),
+        "n_train": result.n_train,
+        "n_calibration": result.n_calibration,
+        "n_test": result.n_test,
+        "test": result.metrics,
+    }
+
+    manifest = {
+        "model_version": args.model_version,
+        "data_version": args.data_version,
+        "method": "ridge_log_linear",
         "target_transform": "log1p",
         "features": MODEL_FEATURES,
         "scope": "Używane",
-        "interval_method": calibrator.method,
-        "interval_coverage": float(args.coverage),
-        "trained_at": created_at,
-        "training_rows": len(train),
-        "calibration_rows": len(calibration),
-        "test_rows": len(test),
-        "input_sha256": sha256_file(args.input),
-        "source_file": args.input.as_posix(),
-        "snapshot_date": snapshot_date(args.data_version),
-        "row_count": total_rows,
-        "column_count": total_columns,
-        "scope_rows": len(used),
-        "excluded_rows": excluded,
-        "code_commit": git_commit(),
-        "data_commit_timestamp": commit_timestamp(),
-        "alpha": float(args.alpha),
-        "seed": int(args.seed),
-        "test_size": float(args.test_size),
-        "calibration_size": float(args.calibration_size),
-        "residual_quantile_log1p": calibrator.residual_quantile,
-        "metrics": metrics,
-        "interval_metrics": interval_metrics,
+        "interval_method": INTERVAL_METHOD,
+        "interval_coverage": args.coverage,
+        "trained_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "training_rows": result.n_train,
+        "calibration_rows": result.n_calibration,
+        "test_rows": result.n_test,
+        "alpha": args.alpha,
+        "seed": args.seed,
+        "numeric_features": NUMERIC_FEATURES,
+        "categorical_features": CATEGORICAL_FEATURES,
+        "source_file": str(args.input),
+        "input_sha256": metrics["input_sha256"],
+        "snapshot_date": "2026-11-01",
+        "row_count": len(used),
+        "column_count": int(dataset.shape[1]),
+        "metrics": result.metrics,
     }
 
-    model_path = args.model_dir / "price-ridge.joblib"
-    manifest_path = args.model_dir / "manifest.json"
     try:
-        atomic_joblib(
-            model_path,
-            {"pipeline": pipeline, "interval_calibrator": calibrator},
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        metrics_path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(bundle_for_joblib(result), model_path, compress=3)
+        manifest_path.write_text(
+            json.dumps(json_safe(manifest), ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+            encoding="utf-8",
         )
-        atomic_json(manifest_path, manifest)
-        evaluation_path = write_evaluation(
-            args.results_dir,
-            data_version=args.data_version,
-            model_version=args.model_version,
-            interval_method=calibrator.method,
-            coverage=args.coverage,
-            n_train=len(train),
-            n_calibration=len(calibration),
-            n_test=len(test),
-            metrics=metrics,
-            interval_metrics=interval_metrics,
-            created_at=created_at,
+        metrics_path.write_text(
+            json.dumps(json_safe(metrics), ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+            encoding="utf-8",
         )
     except Exception as error:
-        print(f"Błąd: nie udało się zapisać artefaktu: {error}", file=sys.stderr)
+        print(f"Błąd zapisu artefaktu: {error}", file=sys.stderr)
         return 1
 
-    print(f"Plik wejściowy:     {args.input}")
-    print(f"Zakres:             Używane ({len(used)} z {total_rows} rekordów)")
+    test = result.metrics
+    print("Metryki na teście:")
+    print(f"  MAE  {test['mae_pln']:.2f} PLN")
+    print(f"  RMSE {test['rmse_pln']:.2f} PLN")
+    print(f"  R2   {test['r2']:.4f}")
+    print(f"  MAPE {test['mape_pct']:.2f} %")
     print(
-        f"Podział:            train {len(train)}, kalibracja {len(calibration)}, "
-        f"test {len(test)} (seed {args.seed})"
+        "  pokrycie przedziału "
+        f"{test['interval_coverage_empirical']:.3f} (nominalne {args.coverage:.3f})"
     )
-    print(f"Model:              Ridge(alpha={args.alpha}) na log1p(price_pln), standaryzacja cech liczbowych")
-    print(f"Kalibracja:         {calibrator.method}, pokrycie nominalne {args.coverage:.2f}")
-    print()
-    print("Metryki punktowe na teście:")
-    print(f"  MAE  {metrics['mae_pln']:.2f} PLN")
-    print(f"  RMSE {metrics['rmse_pln']:.2f} PLN")
-    print(f"  R2   {metrics['r2']:.4f}")
-    print(f"  MAPE {metrics['mape_pct']:.2f} %")
-    print()
-    print("Przedział na teście (kalibracja nie używa testu):")
-    print(f"  pokrycie empiryczne: {interval_metrics['empirical_coverage']:.4f}")
-    print(f"  średnia szerokość:   {interval_metrics['mean_interval_width_pln']:.2f} PLN")
-    print(f"  mediana szerokości:  {interval_metrics['median_interval_width_pln']:.2f} PLN")
-    print()
-    print("Zapisano:")
-    print(f"  {model_path}")
-    print(f"  {manifest_path}")
-    print(f"  {evaluation_path}")
+    print(f"Zapisano: {model_path}")
+    print(f"Zapisano: {manifest_path}")
+    print(f"Zapisano: {metrics_path}")
     return 0
 
 

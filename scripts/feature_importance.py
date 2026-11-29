@@ -144,10 +144,13 @@ def validate_input(df: pd.DataFrame, test_size: float) -> None:
         raise ValueError(f"brak wymaganych kolumn: {', '.join(missing)}")
     if not 0 < test_size < 1:
         raise ValueError("--test-size musi być w przedziale (0, 1)")
-    missing_values = df[REQUIRED_COLUMNS].isna().sum()
-    if int(missing_values.sum()) > 0:
-        columns = ", ".join(missing_values[missing_values > 0].index)
-        raise ValueError(f"braki wartości w kolumnach: {columns}")
+    # Braki kategoryczne są dopuszczalne: imputer w pipeline i OrdinalEncoder
+    # obsługują je przed dopasowaniem modeli. Braki celu lub cech liczbowych
+    # uniemożliwiłyby sensowną ocenę.
+    missing_numeric = df[[TARGET, *NUMERIC_FEATURES]].isna().sum()
+    if int(missing_numeric.sum()) > 0:
+        columns = ", ".join(missing_numeric[missing_numeric > 0].index)
+        raise ValueError(f"braki wartości w kolumnach liczbowych: {columns}")
     if (pd.to_numeric(df[TARGET], errors="coerce") <= 0).any():
         raise ValueError("price_pln musi być dodatnie")
 

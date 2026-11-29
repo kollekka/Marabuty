@@ -48,3 +48,4 @@ Indeks zgłoszeń GitHub dla części C. Zasada: **mało i konkretnie** — każ
 | C3 — ADR | [`docs/decisions/001-storage.md`](../decisions/001-storage.md) — decyzja, alternatywy, koszty, zespół, warunek ponownego rozważenia |
 | C4 — zadania | ten dokument + zgłoszenia #6–#9 i #11 |
 | C5 — przegląd | [`docs/reviews/uc-01.md`](../reviews/uc-01.md) + [#9](https://github.com/kollekka/Marabuty/issues/9) |
+

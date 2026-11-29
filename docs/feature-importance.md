@@ -51,9 +51,9 @@ ranking kategorii jest przybliżony.
 
 | Metoda | MAE [PLN] | RMSE [PLN] | R² | MAPE [%] |
 |---|---:|---:|---:|---:|
-| las losowy | **12 775,93** | 38 551,64 | 0,8395 | 22,09 |
-| HistGradientBoosting | 12 914,35 | 37 929,38 | 0,8446 | **21,68** |
-| Ridge | 14 048,36 | **37 267,59** | **0,8500** | 24,50 |
+| las losowy | **12 776,56** | 38 590,81 | 0,8392 | 22,09 |
+| HistGradientBoosting | 12 935,75 | 37 739,99 | 0,8462 | **21,68** |
+| Ridge | 14 049,05 | **37 291,37** | **0,8498** | 24,50 |
 | baseline mediany | 31 391,63 | 63 154,23 | 0,5693 | 67,21 |
 
 Las losowy ma najniższe MAE, HistGradientBoosting najlepsze MAPE, a Ridge
@@ -68,17 +68,17 @@ posortowana według rangi HistGradientBoosting.
 
 | Cecha | Ridge [%] | Las losowy [%] | HistGradientBoosting [%] |
 |---|---:|---:|---:|
-| rok produkcji (`year`) | 38,44 | 61,62 | 39,82 |
-| moc (`engine_power_km`) | 2,62 | 26,61 | 21,54 |
-| przebieg (`mileage_km`) | 9,23 | 4,18 | 10,96 |
-| pojemność (`engine_cc`) | 0,54 | 2,55 | 9,33 |
-| marka (`make`) | 23,91 | 1,31 | 7,06 |
-| model (`model`) | 20,63 | 1,43 | 3,57 |
-| skrzynia (`gearbox`) | 0,82 | 0,30 | 2,18 |
-| nadwozie (`body_type`) | 0,32 | 0,67 | 2,01 |
-| napęd (`transmission`) | 0,19 | 0,67 | 1,74 |
-| paliwo (`fuel_type`) | 1,07 | 0,34 | 1,63 |
-| region (`region`) | 2,23 | 0,32 | 0,17 |
+| rok produkcji (`year`) | 38,61 | 61,62 | 39,74 |
+| moc (`engine_power_km`) | 2,64 | 26,61 | 21,99 |
+| przebieg (`mileage_km`) | 9,28 | 4,18 | 11,17 |
+| pojemność (`engine_cc`) | 0,54 | 2,55 | 8,92 |
+| marka (`make`) | 24,01 | 1,31 | 7,31 |
+| model (`model`) | 20,72 | 1,43 | 3,37 |
+| skrzynia (`gearbox`) | 0,37 | 0,30 | 1,90 |
+| nadwozie (`body_type`) | 0,33 | 0,67 | 2,01 |
+| napęd (`transmission`) | 0,19 | 0,67 | 1,72 |
+| paliwo (`fuel_type`) | 1,07 | 0,34 | 1,70 |
+| region (`region`) | 2,24 | 0,32 | 0,17 |
 | stan (`new_used`) | 0,00 | 0,00 | 0,00 |
 
 `new_used` ma zerową ważność, bo cały analizowany zbiór to auta `Używane`.
@@ -87,18 +87,18 @@ Nie jest to błąd: cecha jest stała w zakresie R4.
 Pełny ranking z 12 cechami i surowymi wartościami znajduje się w
 `feature_importance.csv` w katalogu runu. Wykres:
 
-![Ważność cech dla trzech metod](../results/feature-importance/otomoto-2026-11-01/20261129T190114Z-64b02cfc/feature_importance.png)
+![Ważność cech dla trzech metod](../results/feature-importance/otomoto-2026-11-01/20261129T191402Z-4bfd5281/feature_importance.png)
 
 ## Interpretacja
 
 - **Rok produkcji dominuje we wszystkich metodach.** W lesie odpowiada za
-  61,6% ważności, w Ridge i HistGradientBoosting za około 38–40%. To zgodne
+  61,6% ważności, w Ridge i HistGradientBoosting za około 39–40%. To zgodne
   z intuicją: rok jest silnym proxy wieku i standardu technologicznego auta.
-- **Moc silnika jest druga w modelach drzewiastych** (21,5–26,6%), ale w
+- **Moc silnika jest druga w modelach drzewiastych** (22,0–26,6%), ale w
   Ridge tylko 2,6%. Ridge rozkłada część wpływu na markę i model, które są
   silnie skorelowane z mocą i segmentem auta.
-- **Marka i model są ważne w Ridge** (łącznie 44,5%), a w drzewach mniej
-  (2,7–10,6%). Jedna gorąca kategoria w Ridge ma duży współczynnik, a
+- **Marka i model są ważne w Ridge** (łącznie 44,7%), a w drzewach mniej
+  (2,7–10,7%). Jedna gorąca kategoria w Ridge ma duży współczynnik, a
   drzewa częściej dzielą po roku, mocy i przebiegu, więc impurity przypisuje
   tym cechom większą część.
 - **Przebieg i pojemność** są trzecią i czwartą cechą w modelach drzewiastych,

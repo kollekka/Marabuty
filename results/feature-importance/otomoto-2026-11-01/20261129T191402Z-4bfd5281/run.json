@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "run_id": "20261129T190114Z-64b02cfc",
+  "run_id": "20261129T191402Z-4bfd5281",
   "data_version": "otomoto-2026-11-01",
   "method": "feature_importance",
   "methods": [
@@ -10,12 +10,12 @@
     "hist_gradient_boosting"
   ],
   "input_path": "data/processed/full-2026-11-01.csv",
-  "input_sha256": "b9d374a3de9b9b6f46b8e48644e957c546c7c7881e0bf4433e292b3583a065cc",
+  "input_sha256": "aee8c19f178ad105878b30c5bd36e6199396eb72b134b64dab1c15429913d13f",
   "test_size": 0.2,
   "seed": 42,
   "alpha": 1.0,
-  "code_commit": "a0d909b",
-  "created_at": "2026-11-29T19:01:34Z",
+  "code_commit": "c3d95f7",
+  "created_at": "2026-11-29T19:14:21Z",
   "outputs": {
     "feature_importance": "feature_importance.csv",
     "model_comparison": "model_comparison.csv",

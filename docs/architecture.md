@@ -12,14 +12,15 @@ Model danych jest opisany osobno: [model logiczny](data-model.md), [model fizycz
 |---|---|---|
 | `scripts/prepare_data.py` | istnieje — Lab 3 | Czyści CSV, filtruje niepoprawne rekordy, ujednolica typy i zapisuje plik przetworzony. |
 | `scripts/quality_checks.py` | istnieje — Lab 3 | Sprawdza plik przetworzony: wymagane kolumny, typy, zakresy, format daty, klucze i flagi. Nie sprawdza ciągłości ani kolejności chronologicznej. |
-| `scripts/compare_methods.py` i `results/runs/` | istnieją — Lab 4/5 | Porównują baseline z Ridge na podziale train/test i zapisują metryki, obserwacje oraz `run.json` w unikalnym katalogu runu. Historyczny `results/lab4/` pozostaje bez zmian. Skrypt nie zapisuje modelu do późniejszej predykcji. |
-| `scripts/validate_files.py` | istnieje — Lab 5 | Sprawdza manifest, `run.json`, `comparison.csv`, `observations.csv` i `sample-clean.csv`: pola, typy, zakresy, klucze, daty, SHA256 i skończoność. Nie zastępuje walidatora danych treningowych #7. |
-| Trening pełnego modelu i manifest | planowane | Trenuje model na pełnym przetworzonym zbiorze wyłącznie dla `new_used = Używane`; zapisuje artefakt i jego metadane. |
-| `app/main.py`, `app/schemas.py` | istnieją — szkielet Lab 5 | `POST /predict`, walidacja pól, porównanie ceny z przedziałem oraz odpowiedzi 400/422/500/503. Sukces wymaga zgodnego artefaktu modelu. |
-| `app/runtime.py` | istnieje — kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt i kalibrator nie są jeszcze dostępne. |
+| `scripts/compare_methods.py` i `results/runs/` | istnieją - Lab 4/5 | Porównują baseline z Ridge na podziale train/test i zapisują metryki, obserwacje oraz `run.json` w unikalnym katalogu runu. Historyczny `results/lab4/` pozostaje bez zmian. Skrypt nie zapisuje modelu do późniejszej predykcji. |
+| `scripts/validate_files.py` | istnieje - Lab 5 | Sprawdza manifest, `run.json`, `comparison.csv`, `observations.csv` i `sample-clean.csv`: pola, typy, zakresy, klucze, daty, SHA256 i skończoność. Nie zastępuje walidatora danych treningowych #7. |
+| `scripts/train_model.py` i `models/` | istnieją - Lab 6 | Trenuje Ridge na pełnym przetworzonym zbiorze tylko dla `new_used = Używane`, kalibruje przedział i zapisuje `models/price-ridge.joblib`, `models/manifest.json` oraz `results/lab6/training-metrics.json`. |
+| `src/data_loader.py` | istnieje - Lab 6 | Wczytuje i waliduje przetworzony CSV przed treningiem: brak pliku/kolumny, wartości nieliczbowe, `NaN`, zakresy, duplikaty `id` i daty. Nie imputuje. |
+| `app/main.py`, `app/schemas.py` | istnieją - Lab 5 | `POST /predict`, walidacja pól, porównanie ceny z przedziałem oraz odpowiedzi 400/422/500/503. Sukces wymaga zgodnego artefaktu modelu. |
+| `app/runtime.py` | istnieje - kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt `ridge-used-v1` jest dostępny. |
 | Formularz React | planowany | Zbiera dane auta i cenę oferty, pokazuje prognozę, przedział oraz ocenę ceny. |
 
-Pełny eksport `data/full-2026-11-01.csv` ma 233 040 rekordów. `data/processed/sample-clean.csv` ma 25 rekordów i służy do testów technicznych. W README opisano wynik przetworzenia pełnego eksportu (228 318 rekordów), ale pełny plik przetworzony nie znajduje się obecnie w repozytorium. Model z próbki 25 rekordów nie jest artefaktem produkcyjnym.
+Pełny eksport `data/full-2026-11-01.csv` ma 233 040 rekordów. `data/processed/sample-clean.csv` ma 25 rekordów i służy do testów technicznych. Pełny plik przetworzony `data/processed/full-2026-11-01.csv` ma 228 318 rekordów i 81 kolumn, ale pozostaje lokalnie (ok. 90 MB) i nie jest wersjonowany; SHA256 i polecenia odtworzenia są w [przetwarzaniu](processing.md). Artefakt `models/price-ridge.joblib` jest wytrenowany na pełnym zbiorze `Używane` (203 698 rekordów), a nie na próbce 25 rekordów.
 
 ## UC-01 — uzyskanie wyceny i ocena ceny oferty
 
@@ -41,18 +42,20 @@ Ocena ceny wynika z przedziału R2:
 - `lower_pln <= asking_price_pln <= upper_pln` → `around_estimate`;
 - `asking_price_pln > upper_pln` → `above_estimate`.
 
-Metoda kalibracji i nominalny poziom pokrycia przedziału nie są jeszcze zaimplementowane ani ustalone. Do czasu walidacji tej metody API nie może deklarować, że R2 i R3 są spełnione. Wyniki Lab 4 są punktowe i pochodzą z próbki 25 rekordów; MAPE Ridge wynosiło 33,35% i 25,84%, więc próg ok. 15% z R6 nie został osiągnięty.
+Przedział jest wyznaczany metodą split conformal (`split_conformal_abs_residual`, `app/interval.py`) z nominalnym pokryciem 0,8. Na zbiorze testowym 30 555 rekordów pokrycie empiryczne wyniosło 0,802, a średnia szerokość przedziału 33 046,71 PLN. Metoda jest wstępna: poziom pokrycia, założenie wymienialności i zachowanie na skrajnych autach wymagają walidacji w [#4](https://github.com/kollekka/Marabuty/issues/4), więc R2/R3 nie są jeszcze uznane za produkcyjnie potwierdzone. Model `ridge-used-v1` na pełnym zbiorze `Używane` osiągnął na teście MAE 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426 i MAPE 24,32%; próg ok. 15% z R6 nadal nie jest spełniony.
 
 ## Odpowiedzialności modułów
 
 | Moduł | Status | Odpowiedzialność i błędy |
 |---|---|---|
 | Formularz React | planowany | Zbiera parametry auta i cenę oferty; pokazuje odpowiedź lub komunikat walidacji/API. Nie oblicza prognozy. |
-| FastAPI `POST /predict` | istnieje — model integration pending | Weryfikuje JSON/Pydantic, wywołuje runtime, mapuje błędy na HTTP i nie zwraca ceny zastępczej. |
+| FastAPI `POST /predict` | istnieje — artefakt dostępny | Weryfikuje JSON/Pydantic, wywołuje runtime, mapuje błędy na HTTP i nie zwraca ceny zastępczej. |
 | Walidator `PredictRequest` | istnieje | Sprawdza wymagane pola, typy, zakresy, dodatkowe pola i cenę ofertową. `new_used` jest ustawiane serwerowo na `Używane`. |
 | `PredictionRuntime.from_files` | istnieje — kontrakt artefaktu | Wczytuje pipeline i manifest; sprawdza wymagane pola manifestu, `scope="Używane"`, `target_transform="log1p"`, dokładną kolejność `features`, niepuste identyfikatory, `interval_coverage` w `(0,1)` oraz obecność pipeline'u i kalibratora. Nie wymaga `schema_version`, `trained_at` ani typów cech — to metadane opcjonalne. Brak lub niezgodność oznacza `model_not_ready`. |
-| `PredictionRuntime.predict` | istnieje — oczekuje artefaktu | Wykonuje pipeline `log1p`/`expm1`, pobiera granice od kalibratora i sprawdza skończoność oraz kolejność granic. Nie sprawdza kolejności dat. |
-| `IntervalCalibrator` | kontrakt określony, implementacja brak | Artefakt musi udostępniać `predict_interval(point_prediction_pln, feature_frame)`. Metoda i poziom pokrycia wymagają implementacji i walidacji na pełnym zbiorze. |
+| `PredictionRuntime.predict` | istnieje — artefakt dostępny | Wykonuje pipeline `log1p`/`expm1`, pobiera granice od kalibratora i sprawdza skończoność oraz kolejność granic. Nie sprawdza kolejności dat. |
+| `SplitConformalCalibrator` (`app/interval.py`) | istnieje — metoda wstępna | Udostępnia `predict_interval(point_prediction_pln, feature_frame)` i zwraca dodatnie granice zawierające prognozę. Kwantyl bezwzględnych reszt z osobnego zbioru kalibracyjnego; poziom 0,8 wymaga walidacji w #4. |
+| `scripts/train_model.py`, `src/model.py` | istnieją — offline | Budują pipeline, dzielą dane na train/kalibrację/test, liczą metryki i zapisują artefakt oraz manifest bez nadpisywania bez `--force`. |
+| `src/data_loader.py` | istnieje — offline | Waliduje schemat, typy, zakresy, `id` i daty przetworzonego CSV; błąd to `DataValidationError` (`ValueError`). Nie imputuje braków. |
 | Porównanie ceny z przedziałem | istnieje w endpointcie | Mapuje cenę ofertową na `below_estimate`, `around_estimate` lub `above_estimate`. |
 | `prepare_data.py`, `quality_checks.py` | istnieją — offline | Przygotowują i kontrolują zbiory treningowe. Obecna kontrola `created_at` sprawdza format ISO 8601, nie ciągłość ani sortowanie chronologiczne. |
 | `compare_methods.py` | istnieje — offline | Ewaluacja baseline/Ridge z losowym podziałem train/test; nie jest endpointem ani modułem prognozującym dla użytkownika. |
@@ -109,9 +112,9 @@ Przykładowe błędy: `400 invalid_json` dla niepoprawnej składni JSON; `422 in
 |---|---|---|
 | `PredictRequest` | Cechy auta zgodne z tabelą żądania oraz `asking_price_pln`; `new_used` ustawione przez serwer na `Używane`. | JSON żądania HTTP; pojedyncza obserwacja wejściowa. |
 | `PredictResponse` | `estimated_price_pln`, granice przedziału, `asking_price_pln`, etykieta R3, waluta, metoda i wersje artefaktów. | JSON odpowiedzi HTTP; nie jest zapisywany jako historia w MVP. |
-| `ModelBundle` | Wytrenowany preprocessing + Ridge oraz kalibrator przedziału. | Planowany `models/price-ridge.joblib`. |
-| `ModelManifest` | `model_version`, `data_version`, `method`, `target_transform="log1p"`, uporządkowana lista `features`, `scope="Używane"`, `interval_method`, `interval_coverage`. Opcjonalne metadane: `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count`, `code_commit`. | Planowany `models/manifest.json`. |
-| Wyniki ewaluacji | Metryki baseline/Ridge, obserwacje testowe i `run.json` z wersją danych. | Nowe CSV i `run.json` w `results/runs/<data_version>/<run_id>/`; historyczne `results/lab4/`. Nie są wynikami użytkownika ani artefaktem modelu. |
+| `ModelBundle` | Wytrenowany preprocessing + Ridge oraz kalibrator przedziału. | `models/price-ridge.joblib` (wersja `ridge-used-v1`, ok. 25 kB). |
+| `ModelManifest` | `model_version`, `data_version`, `method`, `target_transform="log1p"`, uporządkowana lista `features`, `scope="Używane"`, `interval_method`, `interval_coverage`. Opcjonalne metadane: `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count`, `alpha`, `seed`, `metrics`. | `models/manifest.json`. |
+| Wyniki ewaluacji | Metryki baseline/Ridge i obserwacje testowe Lab 4, metryki treningu Lab 6 oraz `run.json` z wersją danych. | `results/lab4/`, `results/lab6/training-metrics.json` i `results/runs/<data_version>/<run_id>/`; nie są wynikami użytkownika ani historią wycen. |
 
 Kontrakt artefaktu dla API: plik joblib zawiera mapę z obiektami `pipeline` i `interval_calibrator`. `pipeline.predict(feature_frame)` zwraca prognozę w skali `log1p(price_pln)`; API przekształca ją przez `expm1`. Kalibrator udostępnia `predict_interval(point_prediction_pln, feature_frame) -> (lower_pln, upper_pln)`. Manifest zawiera wymagane przez runtime pola: `model_version`, `data_version`, `method`, `target_transform="log1p"`, `features`, `scope="Używane"`, `interval_method` i `interval_coverage` w `(0,1)`. Brak któregokolwiek z nich oznacza `503 model_not_ready`. Pola `schema_version`, `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count` i `code_commit` są opcjonalne; obecny runtime ich nie wymaga (#11).
 
@@ -296,9 +299,9 @@ flowchart LR
     Runs -.->|"raport ewaluacji i świeżości"| User
 ```
 
-Formaty na strzałkach: CSV źródłowy ma 103 kolumny (`id`, `created_at`, `make`, `model`, ..., `price_pln`, `new_used`), plik po przetworzeniu ma 81 kolumn i 0 braków, a żądanie i odpowiedź API są w JSON. Model ma być trenowany wyłącznie na `new_used = "Używane"`.
+Formaty na strzałkach: CSV źródłowy ma 103 kolumny (`id`, `created_at`, `make`, `model`, ..., `price_pln`, `new_used`), plik po przetworzeniu ma 81 kolumn, a żądanie i odpowiedź API są w JSON. Próbka 25 rekordów nie ma braków w komórkach; pełny zbiór ma 4 057 braków `gearbox`, które obsługuje imputer pipeline'u. Model jest trenowany wyłącznie na `new_used = "Używane"`.
 
-Świeżość danych: odbiorca API poznaje datę migawki z `data_version` w odpowiedzi i manifeście (np. `otomoto-2026-11-01`), a wersję modelu z `model_version`. Data pliku źródłowego jest też w nazwie `full-2026-11-01.csv`. Nowe wyniki ewaluacji trafiają do `results/runs/<data_version>/<run_id>/`, gdzie `run.json` zawiera `data_version`, `created_at`, SHA256 wejścia i parametry runu. Ten sam `run.json` jest źródłem informacji o świeżości w [`docs/diagrams/dataflow.mmd`](diagrams/dataflow.mmd). Historyczne katalogi `results/lab4/` i `results/lab4/sensitivity/` również mają `run.json` dopisany retroaktywnie.
+Świeżość danych: odbiorca API poznaje datę migawki z `data_version` w odpowiedzi i manifeście (np. `otomoto-2026-11-01`), a wersję modelu z `model_version`. Data pliku źródłowego jest też w nazwie `full-2026-11-01.csv`. Nowe wyniki ewaluacji trafiają do `results/runs/<data_version>/<run_id>/`, gdzie `run.json` zawiera `data_version`, `created_at`, SHA256 wejścia i parametry runu. Ten sam `run.json` jest źródłem informacji o świeżości w [`docs/diagrams/dataflow.mmd`](diagrams/dataflow.mmd). Historyczne katalogi `results/lab4/` i `results/lab4/sensitivity/` również mają `run.json` dopisany retroaktywnie. Wynik treningu Lab 6 ma `data_version`, `input_sha256` i `trained_at` w manifeście oraz `results/lab6/training-metrics.json`.
 
 ### Zgłoszenia implementacyjne
 
@@ -320,11 +323,11 @@ Przegląd pracy A (B4) i przegląd C5: [#9](https://github.com/kollekka/Marabuty
 
 - Nazwy cech i jednostki w żądaniu pochodzą ze słownika danych: przebieg w km, pojemność w cm³, moc w KM, rok jako liczba całkowita. `price_pln` pozostaje celem, a wejściowa cena ofertowa ma osobną nazwę `asking_price_pln`.
 - Ridge w `scripts/compare_methods.py` używa czterech cech liczbowych oraz `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `new_used` i `region`. Nie używa `city`; architektura również go nie deklaruje jako wejścia UC-01.
-- Zbiór i UC-01 są ograniczone do aut `Używane`. Obecny preprocessing nie filtruje `new_used`, dlatego przyszły trening pełnego artefaktu musi jawnie zastosować ten filtr. Wyników Lab 4 z próbki nie należy przedstawiać jako wyniku modelu trenowanego tylko na autach używanych.
-- Lab 4 zwraca prognozę punktową; nie zawiera kalibracji przedziału. R2/R3 pozostają niegotowe do implementacji produkcyjnej, dopóki metoda i pokrycie przedziału nie zostaną wybrane oraz ocenione na pełnych danych.
+- Zbiór i UC-01 są ograniczone do aut `Używane`. `scripts/train_model.py` jawnie filtruje `new_used = "Używane"` (203 698 rekordów), a `src/data_loader.py` odrzuca zbiór z innym zakresem przez `validate_training_frame`. Wyników Lab 4 z próbki nie należy przedstawiać jako wyniku modelu trenowanego tylko na autach używanych.
+- Lab 4 zwraca prognozę punktową i nie zawiera kalibracji przedziału. Artefakt Lab 6 dodaje skalibrowany przedział split conformal; metodę, pokrycie nominalne 0,8 i wynik empiryczny 0,802 na pełnym zbiorze opisuje [`docs/interval.md`](interval.md).
 - Wymaganie R4 mówi o co najmniej trzech porównanych metodach i rankingu cech; wyniki Lab 4 obejmują baseline i Ridge. Ranking dla Ridge, lasu losowego i HistGradientBoosting wraz z wykresem opisuje [`docs/feature-importance.md`](feature-importance.md), a wyniki znajdują się w `results/feature-importance/`.
 - Obecne `quality_checks.py` sprawdza format `created_at`, nie ciągłość ani kolejność. Dla pojedynczego wejścia samochodu nie jest to potrzebne; ewentualna kontrola chronologii należy do walidacji danych treningowych.
-- R5 jest częściowo zaimplementowane: API zwraca 400/422 dla niepoprawnych żądań, ale bez zgodnego artefaktu poprawne żądanie kończy się 503, a nie prognozą. `quality_checks.py` nadal waliduje plik CSV, nie żądanie użytkownika.
+- R5 jest zaimplementowane dla żądania: API zwraca 400/422 dla niepoprawnych danych, a dla poprawnego żądania i zgodnego artefaktu zwraca 200 z prognozą i przedziałem. Brak artefaktu nadal kończy się 503. `quality_checks.py` waliduje plik CSV, a `src/data_loader.py` robi to przed treningiem; nie zastępują walidacji żądania.
 - Obsługa brakujących lub niepoprawnych danych użytkownika należy do walidatora API. Istniejące kontrole jakości dotyczą plików CSV i nie zastępują walidacji żądania.
 
 ## Przegląd C5 — co poprawiono

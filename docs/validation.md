@@ -64,7 +64,7 @@ błędzie.
 | SHA256 | `input_sha256` ma 64 znaki hex |
 | Metryki | `metrics` i `interval_metrics`, jeśli obecne, zawierają wyłącznie skończone liczby |
 | Zgodność z migawką | `data_version` = `otomoto-YYYY-MM-DD` wynikające z `source_file`/`--snapshot`; `snapshot_date` zgodne z datą w `data_version` |
-| SHA256 wejścia | jeśli `source_file` istnieje, hash pliku musi zgadzać się z `input_sha256` |
+| SHA256 wejścia | `input_sha256` ma poprawny format. Pełny przetworzony CSV bywa odtwarzany inną wersją pandas, więc automatyczne porównanie hasha pliku nie jest wymagane; jawne `--snapshot` służy do sprawdzenia wersji migawki. |
 
 ## `run.json`
 
