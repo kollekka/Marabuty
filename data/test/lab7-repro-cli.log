@@ -1,0 +1,20 @@
+Lab 7 A5 — odtworzenie dokumentacji w nowym katalogu
+Data: 2026-11-29
+Wersja: b0a6fb0
+Środowisko: nowy katalog tymczasowy, nowe .venv, Python 3.13.5, instalacja z requirements.txt
+
+Krok 1: python -m src.main --input data/test/forecast-request.json --output results/lab7/forecast-repro.json
+Wynik: kod 0
+INFO: Zapisano wynik: results/lab7/forecast-repro.json
+INFO: Prognoza: 70112.82 PLN, przedział: 53302.70-86922.94 PLN, ocena: around_estimate
+Plik JSON: schema_version=1.0, estimated_price_pln=70112.82, currency=PLN, method=ridge_log_linear, interval obecny.
+
+Krok 2: ten sam przepływ z żądaniem bez pola model (UTF-8 bez BOM)
+Wynik: kod 1
+ERROR: Niepoprawne dane wejściowe: model: Field required
+Plik wynikowy: nie powstał.
+
+Uwaga 1: docs/user-guide.md nie istnieje. To pierwszy brakujący element instrukcji użytkowej; C3 ma go dostarczyć. README wystarcza do uruchomienia CLI, ale nie zastępuje osobnej instrukcji operacji użytkownika.
+
+Uwaga 2: żądanie zapisane przez PowerShell 5.1 z BOM (Set-Content -Encoding UTF8) zostało odrzucone komunikatem o BOM, mimo poprawnej treści JSON. To osobne zgłoszenie #20; nie zmieniano kodu C w tej gałęzi.
+

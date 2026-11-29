@@ -62,7 +62,20 @@ Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem t
 
 ## 6. Sprawdzenie dokumentacji (A)
 
-[Do uzupełnienia w A5.]
+Sprawdzenie wykonano 2026-11-29 na wersji `b0a6fb0`. Projekt skopiowano do nowego katalogu tymczasowego bez `.git`, `.venv`, `__pycache__`, `.pytest_cache` i bez lokalnego pełnego CSV. Utworzono nowe `.venv` i zainstalowano `requirements.txt`; nie korzystano z podpowiedzi autora dokumentacji.
+
+| Krok | Polecenie | Oczekiwany wynik | Otrzymany wynik | Brakujący element |
+|---|---|---|---|---|
+| Instalacja | `python -m venv .venv` i `pip install -r requirements.txt` | Instalacja bez błędu | Kod 0 | — |
+| Poprawna operacja | `python -m src.main --input data/test/forecast-request.json --output results/lab7/forecast-repro.json` | Kod 0, JSON z prognozą, przedziałem, `PLN` i wersjami | Kod 0; `70 112,82 PLN`, przedział `53 302,70–86 922,94 PLN`, `around_estimate`, `ridge-used-v1` | — |
+| Błędne dane | To samo polecenie z żądaniem bez pola `model` (UTF-8 bez BOM) | Kod 1, komunikat o brakującym polu, brak pliku wyniku | Kod 1; `Niepoprawne dane wejściowe: model: Field required`; brak pliku | — |
+| Instrukcja użytkownika | Otwarcie `docs/user-guide.md` | Osobny przewodnik: dane wejściowe, krok po kroku, interpretacja, błędy | Plik nie istnieje | `docs/user-guide.md` — zadanie C3; README i `--help` wystarczają do uruchomienia, ale nie zastępują instrukcji użytkowej |
+
+Pierwszy brakujący element: `docs/user-guide.md` (C3). Nie powtórzono kroku po poprawce, bo plik należy do osoby C; po jego dodaniu należy powtórzyć sprawdzenie zgodnie z planem.
+
+Dodatkowa uwaga z odtworzenia: plik JSON zapisany przez PowerShell 5.1 z BOM jest odrzucany przez CLI komunikatem o BOM, mimo poprawnej treści. To nie jest błąd udokumentowanego wejścia (plik z repozytorium nie ma BOM), ale realna pułapka użytkownika. Zgłoszenie: [#20](https://github.com/kollekka/Marabuty/issues/20); nie zmieniano kodu C w tej gałęzi.
+
+Dowód: `data/test/lab7-repro-cli.log` (bez prywatnych ścieżek).
 
 ## 7. Znane błędy i ograniczenia
 
@@ -86,3 +99,4 @@ Nie wykryto usterki produkcyjnej w logice `forecast`. Wykonano kontrolowaną zmi
 - Testy nie sprawdzają formularza React ani pełnego przepływu HTTP; to zakres B (test integracyjny) i C (automatyzacja/pomiar).
 - Pełny zbiór `data/processed/full-2026-11-01.csv` jest lokalny i nie jest używany w testach A; testy A działają na `sample-clean.csv` i `tmp_path`.
 - Kontrola mutacyjna jest dowodem czułości testu, a nie dowodem braku innych błędów.
+
