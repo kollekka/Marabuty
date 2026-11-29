@@ -1,0 +1,12 @@
+Plik wej┼Ťciowy: data\processed\full-2026-11-01.csv
+Rekordy po filtrze U┼╝ywane: 203698
+Podzia┼é: test=0.15, kalibracja=0.15, seed=42, alpha=1.0, coverage=0.8
+Metryki na te┼Ťcie:
+  MAE  14274.89 PLN
+  RMSE 38889.94 PLN
+  R2   0.8426
+  MAPE 24.32 %
+  pokrycie przedzia┼éu 0.802 (nominalne 0.800)
+Zapisano: models\price-ridge.joblib
+Zapisano: models\manifest.json
+Zapisano: results\lab6\training-metrics.json
