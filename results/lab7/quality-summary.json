@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-11-29T19:52:49Z",
+  "generated_at": "2026-11-29T19:55:43Z",
   "data_version": "otomoto-2026-11-01-sample",
   "input_path": "data/processed/sample-clean.csv",
   "input_sha256": "E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B",

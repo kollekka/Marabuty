@@ -33,12 +33,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
@@ -204,23 +202,6 @@ def validate_lab4_observations(
         raise ValueError(f"Lab 4 dla {split} zawiera braki wartości")
     if not (observations["split"] == split).all():
         raise ValueError(f"Plik Lab 4 nie opisuje wyłącznie podziału {split}")
-
-
-def attach_dates(observations: pd.DataFrame, sample: pd.DataFrame) -> pd.DataFrame:
-    dates = sample.loc[:, ["id", "created_at"]].copy()
-    dates["evaluation_date"] = pd.to_datetime(
-        dates["created_at"], utc=True
-    ).dt.strftime("%Y-%m-%d")
-    merged = observations.merge(
-        dates.loc[:, ["id", "evaluation_date"]],
-        on="id",
-        how="left",
-        validate="one_to_one",
-    )
-    if merged["evaluation_date"].isna().any():
-        missing_ids = ", ".join(merged.loc[merged["evaluation_date"].isna(), "id"].astype(str))
-        raise ValueError(f"Nie dopasowano daty dla id: {missing_ids}")
-    return merged
 
 
 def recreate_split(
