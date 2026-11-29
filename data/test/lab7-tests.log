@@ -1,7 +1,7 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\adria\Desktop\Baramuty\.venv\Scripts\python.exe
+platform win32 -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- <repo>\.venv\Scripts\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\adria\Desktop\Baramuty
+rootdir: <repo>
 plugins: anyio-4.16.0
 collecting ... collected 86 items
 
@@ -92,5 +92,5 @@ tests/test_validation.py::test_processed_validation_rejects_bad_flag_and_duplica
 tests/test_validation.py::test_cli_bad_csv_returns_nonzero_and_prints_fail PASSED [ 98%]
 tests/test_validation.py::test_cli_bad_manifest_returns_nonzero_and_prints_fail PASSED [100%]
 
-- generated xml file: C:\Users\adria\Desktop\Baramuty\results\lab7\pytest-01.xml -
+- generated xml file: results/lab7/pytest-01.xml -
 ============================= 86 passed in 23.24s =============================
