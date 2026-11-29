@@ -12,7 +12,7 @@ Model danych jest opisany osobno: [model logiczny](data-model.md), [model fizycz
 |---|---|---|
 | `scripts/prepare_data.py` | istnieje — Lab 3 | Czyści CSV, filtruje niepoprawne rekordy, ujednolica typy i zapisuje plik przetworzony. |
 | `scripts/quality_checks.py` | istnieje — Lab 3 | Sprawdza plik przetworzony: wymagane kolumny, typy, zakresy, format daty, klucze i flagi. Nie sprawdza ciągłości ani kolejności chronologicznej. |
-| `scripts/compare_methods.py` i `results/lab4/` | istnieją — Lab 4 | Porównują baseline z Ridge na podziale train/test i zapisują metryki oraz obserwacje testowe. Skrypt nie zapisuje modelu do późniejszej predykcji. |
+| `scripts/compare_methods.py` i `results/runs/` | istnieją — Lab 4/5 | Porównują baseline z Ridge na podziale train/test i zapisują metryki, obserwacje oraz `run.json` w unikalnym katalogu runu. Historyczny `results/lab4/` pozostaje bez zmian. Skrypt nie zapisuje modelu do późniejszej predykcji. |
 | Trening pełnego modelu i manifest | planowane | Trenuje model na pełnym przetworzonym zbiorze wyłącznie dla `new_used = Używane`; zapisuje artefakt i jego metadane. |
 | `app/main.py`, `app/schemas.py` | istnieją — szkielet Lab 5 | `POST /predict`, walidacja pól, porównanie ceny z przedziałem oraz odpowiedzi 400/422/500/503. Sukces wymaga zgodnego artefaktu modelu. |
 | `app/runtime.py` | istnieje — kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt i kalibrator nie są jeszcze dostępne. |
@@ -110,7 +110,7 @@ Przykładowe błędy: `400 invalid_json` dla niepoprawnej składni JSON; `422 in
 | `PredictResponse` | `estimated_price_pln`, granice przedziału, `asking_price_pln`, etykieta R3, waluta, metoda i wersje artefaktów. | JSON odpowiedzi HTTP; nie jest zapisywany jako historia w MVP. |
 | `ModelBundle` | Wytrenowany preprocessing + Ridge oraz kalibrator przedziału. | Planowany `models/price-ridge.joblib`. |
 | `ModelManifest` | `model_version`, `data_version`, `method`, `target_transform="log1p"`, uporządkowana lista `features`, `scope="Używane"`, `interval_method`, `interval_coverage`. Opcjonalne metadane: `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count`, `code_commit`. | Planowany `models/manifest.json`. |
-| Wyniki ewaluacji | Metryki baseline/Ridge i obserwacje testowe Lab 4. | Istniejące CSV w `results/lab4/`; nie są wynikami użytkownika ani artefaktem modelu. |
+| Wyniki ewaluacji | Metryki baseline/Ridge, obserwacje testowe i `run.json` z wersją danych. | Nowe CSV i `run.json` w `results/runs/<data_version>/<run_id>/`; historyczne `results/lab4/`. Nie są wynikami użytkownika ani artefaktem modelu. |
 
 Kontrakt artefaktu dla API: plik joblib zawiera mapę z obiektami `pipeline` i `interval_calibrator`. `pipeline.predict(feature_frame)` zwraca prognozę w skali `log1p(price_pln)`; API przekształca ją przez `expm1`. Kalibrator udostępnia `predict_interval(point_prediction_pln, feature_frame) -> (lower_pln, upper_pln)`. Manifest zawiera wymagane przez runtime pola: `model_version`, `data_version`, `method`, `target_transform="log1p"`, `features`, `scope="Używane"`, `interval_method` i `interval_coverage` w `(0,1)`. Brak któregokolwiek z nich oznacza `503 model_not_ready`. Pola `schema_version`, `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count` i `code_commit` są opcjonalne; obecny runtime ich nie wymaga (#11).
 
@@ -131,14 +131,14 @@ flowchart LR
         Checks["quality_checks.py<br/>ISTNIEJE"]
         Clean["data/processed/*.csv"]
         Compare["compare_methods.py<br/>ISTNIEJE"]
-        Lab4["results/lab4/*.csv<br/>ISTNIEJE"]
+        Runs["results/runs/&lt;data_version&gt;/&lt;run_id&gt;/<br/>run.json + CSV<br/>ISTNIEJE"]
         Train["Trening pełnego modelu<br/>PLANOWANY"]
         Bundle["price-ridge.joblib<br/>manifest.json<br/>PLANOWANE"]
         Raw -->|"CSV: ogłoszenia źródłowe"| Prep
         Prep -->|"CSV: rekordy przetworzone"| Checks
         Checks -->|"CSV po PASS"| Clean
         Clean -->|"CSV do ewaluacji"| Compare
-        Compare -->|"metryki i błędy testowe CSV"| Lab4
+        Compare -->|"metryki, błędy i run.json"| Runs
         Clean -->|"pełne dane tylko Używane"| Train
         Train -->|"pipeline + metadane wersji"| Bundle
     end
@@ -255,7 +255,7 @@ flowchart LR
         Train["Trening pełnego modelu<br/>PLANOWANY"]
         Bundle["price-ridge.joblib + manifest.json<br/>PLANOWANE"]
         Compare["compare_methods.py<br/>ISTNIEJE"]
-        Lab4["results/lab4/*.csv<br/>ISTNIEJE"]
+        Runs["results/runs/&lt;data_version&gt;/&lt;run_id&gt;/<br/>run.json + CSV<br/>ISTNIEJE"]
     end
 
     subgraph Online["Online — pojedyncza wycena w API"]
@@ -276,7 +276,7 @@ flowchart LR
     Clean -->|"CSV: tylko new_used=Używane"| Train
     Train -->|"joblib + JSON: manifest z wersjami i cechami"| Bundle
     Clean -->|"CSV: 25 rekordów, podział 80/20 lub 70/30"| Compare
-    Compare -->|"CSV: comparison.csv i observations.csv"| Lab4
+    Compare -->|"CSV + run.json: data_version, created_at"| Runs
     User -->|"parametry auta i asking_price_pln"| UI
     UI -->|"JSON: make, model, year, mileage_km, ..., asking_price_pln"| API
     API -->|"JSON"| Validator
@@ -292,12 +292,12 @@ flowchart LR
     API -->|"JSON: prognoza, przedział, etykieta, wersje"| UI
     UI -->|"cena, przedział i ocena oferty"| User
     API -.->|"brak zapisu"| NoStore
-    Lab4 -.->|"raport ewaluacji"| User
+    Runs -.->|"raport ewaluacji i świeżości"| User
 ```
 
 Formaty na strzałkach: CSV źródłowy ma 103 kolumny (`id`, `created_at`, `make`, `model`, ..., `price_pln`, `new_used`), plik po przetworzeniu ma 81 kolumn i 0 braków, a żądanie i odpowiedź API są w JSON. Model ma być trenowany wyłącznie na `new_used = "Używane"`.
 
-Świeżość danych: odbiorca API poznaje datę migawki z `data_version` w odpowiedzi i manifeście (np. `otomoto-2026-11-01`), a wersję modelu z `model_version`. Data pliku źródłowego jest też w nazwie `full-2026-11-01.csv`. Pliki `results/lab4/*.csv` nie zawierają obecnie `data_version` ani `generated_at`, więc odbiorca raportu nie zna daty odświeżenia — to luka opisana w zgłoszeniu implementacyjnym.
+Świeżość danych: odbiorca API poznaje datę migawki z `data_version` w odpowiedzi i manifeście (np. `otomoto-2026-11-01`), a wersję modelu z `model_version`. Data pliku źródłowego jest też w nazwie `full-2026-11-01.csv`. Nowe wyniki ewaluacji trafiają do `results/runs/<data_version>/<run_id>/`, gdzie `run.json` zawiera `data_version`, `created_at`, SHA256 wejścia i parametry runu. Ten sam `run.json` jest źródłem informacji o świeżości w [`docs/diagrams/dataflow.mmd`](diagrams/dataflow.mmd). Historyczne katalogi `results/lab4/` i `results/lab4/sensitivity/` również mają `run.json` dopisany retroaktywnie.
 
 ### Zgłoszenia implementacyjne
 

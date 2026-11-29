@@ -18,15 +18,21 @@ Miejsca, w których mogłaby wyciec informacja z testu, są zamknięte:
 4. ``id``, ``created_at`` i dane sprzedawcy nie wchodzą do modelu,
 5. metryki liczone są wyłącznie na teście.
 
+Domyślnie każdy run trafia do unikalnego katalogu
+``results/runs/<data_version>/<run_id>/`` razem z ``run.json``. Ponowne
+uruchomienie nie nadpisuje poprzedniego runu. ``--output-dir`` pozwala
+zapisać wynik w konkretnym katalogu (tryb zgodności); taki katalog również
+zawiera ``run.json`` i domyślnie nie jest nadpisywany.
+
 Uruchomienie::
 
     python scripts/compare_methods.py data/processed/sample-clean.csv \
-        --output-dir results/lab4 --test-size 0.2 --seed 42
+        --data-version otomoto-2026-11-01-sample --test-size 0.2 --seed 42
 
 Próba wrażliwości (zmienia się tylko ``--test-size``)::
 
     python scripts/compare_methods.py data/processed/sample-clean.csv \
-        --output-dir results/lab4/sensitivity --test-size 0.3 --seed 42
+        --data-version otomoto-2026-11-01-sample --test-size 0.3 --seed 42
 """
 
 from __future__ import annotations
@@ -51,6 +57,13 @@ from app.modeling import (
     TARGET,
     build_pipeline,
     compute_metrics,
+)
+from app.run_metadata import (
+    build_run_metadata,
+    infer_data_version,
+    make_run_id,
+    utc_now,
+    write_run,
 )
 
 COMPARISON_COLUMNS = [
@@ -95,8 +108,29 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("results/lab4"),
-        help="katalog na comparison.csv i observations.csv (domyślnie results/lab4)",
+        default=None,
+        help="konkretny katalog wyniku (tryb zgodności); domyślnie unikalny results/runs/<data_version>/<run_id>",
+    )
+    parser.add_argument(
+        "--runs-root",
+        type=Path,
+        default=Path("results/runs"),
+        help="katalog bazowy nowych runów (domyślnie results/runs)",
+    )
+    parser.add_argument(
+        "--data-version",
+        default=None,
+        help="identyfikator wersji danych; domyślnie wyprowadzany z nazwy pliku",
+    )
+    parser.add_argument(
+        "--run-id",
+        default=None,
+        help="jawny run_id; domyślnie czas UTC i losowy sufiks",
+    )
+    parser.add_argument(
+        "--allow-overwrite",
+        action="store_true",
+        help="pozwól nadpisać istniejący katalog --output-dir (tylko do odtworzenia Lab 4)",
     )
     parser.add_argument(
         "--test-size",
@@ -254,20 +288,58 @@ def run(df: pd.DataFrame, args: argparse.Namespace, split: str, train: pd.DataFr
     return comparison, observations
 
 
+def resolve_run_directory(args: argparse.Namespace) -> tuple[Path, str, str]:
+    data_version = args.data_version or infer_data_version(args.input)
+    run_id = args.run_id or make_run_id()
+    if args.output_dir is not None:
+        return args.output_dir, data_version, run_id
+
+    directory = args.runs_root / data_version / run_id
+    attempts = 0
+    while directory.exists() and args.run_id is None:
+        attempts += 1
+        if attempts > 5:
+            raise RuntimeError("nie udało się wybrać unikalnego run_id")
+        run_id = make_run_id()
+        directory = args.runs_root / data_version / run_id
+    return directory, data_version, run_id
+
+
 def main() -> int:
     args = parse_args()
-
-    comparison_path = args.output_dir / "comparison.csv"
-    observations_path = args.output_dir / "observations.csv"
-
-    for path in (comparison_path, observations_path):
-        if same_path(args.input, path):
-            print(f"Błąd: wynik nie może nadpisać pliku wejściowego: {path}", file=sys.stderr)
-            return 1
 
     if not args.input.is_file():
         print(f"Błąd: nie znaleziono pliku wejściowego: {args.input}", file=sys.stderr)
         return 1
+
+    try:
+        output_dir, data_version, run_id = resolve_run_directory(args)
+    except RuntimeError as error:
+        print(f"Błąd: {error}", file=sys.stderr)
+        return 1
+
+    comparison_path = output_dir / "comparison.csv"
+    observations_path = output_dir / "observations.csv"
+    run_path = output_dir / "run.json"
+
+    for path in (comparison_path, observations_path, run_path):
+        if same_path(args.input, path):
+            print(f"Błąd: wynik nie może nadpisać pliku wejściowego: {path}", file=sys.stderr)
+            return 1
+
+    if output_dir.exists() and not args.allow_overwrite:
+        existing = [
+            path.name
+            for path in (comparison_path, observations_path, run_path)
+            if path.exists()
+        ]
+        if existing:
+            print(
+                f"Błąd: katalog wynikowy zawiera już pliki ({', '.join(existing)}): "
+                f"{output_dir}. Użyj innego katalogu albo --allow-overwrite.",
+                file=sys.stderr,
+            )
+            return 1
 
     df = pd.read_csv(args.input, encoding="utf-8-sig", low_memory=False)
     try:
@@ -284,7 +356,9 @@ def main() -> int:
         return 1
 
     print(f"Plik wejściowy:   {args.input}")
-    print(f"Katalog wynikowy: {args.output_dir}")
+    print(f"Katalog wynikowy: {output_dir}")
+    print(f"Wersja danych:    {data_version}")
+    print(f"Run ID:           {run_id}")
     print(f"Podział: {split} (test_size={args.test_size}), ziarno {args.seed}, alpha={args.alpha}")
     print(f"  train: {len(train)}, test: {len(test)}")
     print()
@@ -307,15 +381,39 @@ def main() -> int:
     print(f"  różnica MAE (model - baseline): {difference:+.2f} PLN ({relative:+.2f} %)")
     print()
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    comparison.round({"mae_pln": 2, "rmse_pln": 2, "r2": 4, "mape_pct": 2}).to_csv(
-        comparison_path, index=False, encoding="utf-8-sig"
+    metadata = build_run_metadata(
+        run_id=run_id,
+        data_version=data_version,
+        method="ridge",
+        methods=["baseline", "ridge"],
+        input_path=args.input,
+        test_size=args.test_size,
+        seed=args.seed,
+        alpha=args.alpha,
+        created_at=utc_now(),
     )
-    observations.round(2).to_csv(observations_path, index=False, encoding="utf-8-sig")
+    files = {
+        "comparison.csv": "\ufeff"
+        + comparison.round(
+            {"mae_pln": 2, "rmse_pln": 2, "r2": 4, "mape_pct": 2}
+        ).to_csv(index=False),
+        "observations.csv": "\ufeff" + observations.round(2).to_csv(index=False),
+    }
+    try:
+        write_run(
+            output_dir,
+            run_metadata=metadata,
+            files=files,
+            allow_overwrite=args.allow_overwrite,
+        )
+    except FileExistsError as error:
+        print(f"Błąd: {error}", file=sys.stderr)
+        return 1
 
     print("Zapisano:")
     print(f"  {comparison_path} ({len(comparison)} wiersze)")
     print(f"  {observations_path} ({len(observations)} wierszy)")
+    print(f"  {run_path}")
     return 0
 
 

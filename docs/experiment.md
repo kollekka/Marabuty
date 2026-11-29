@@ -206,9 +206,14 @@ AI nie było źródłem danych ani wyników. Nie tworzono nowych publikacji ani 
 A4 wykonano 2026-11-02 na commitcie `docs: README Lab 4`. Użyto `.venv` z Pythonem 3.13.5, pandas 3.1.0 i scikit-learn 1.9.1. Uruchomiono dokładnie polecenia z README Osoby B:
 
 ```powershell
-python scripts/compare_methods.py data/processed/sample-clean.csv --output-dir results/lab4 --test-size 0.2 --seed 42
-python scripts/compare_methods.py data/processed/sample-clean.csv --output-dir results/lab4/sensitivity --test-size 0.3 --seed 42
+python scripts/compare_methods.py data/processed/sample-clean.csv --output-dir results/lab4 --test-size 0.2 --seed 42 --allow-overwrite
+python scripts/compare_methods.py data/processed/sample-clean.csv --output-dir results/lab4/sensitivity --test-size 0.3 --seed 42 --allow-overwrite
 ```
+
+Powyższe polecenia odtwarzają historyczny katalog Lab 4 i dlatego wymagają
+`--allow-overwrite`. Nowe uruchomienia domyślnie trafiają do
+`results/runs/<data_version>/<run_id>/` i nie nadpisują poprzednich; `run.json`
+zapisuje `data_version`, `created_at`, SHA256 wejścia i parametry runu.
 
 Wyniki na teście:
 

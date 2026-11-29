@@ -72,25 +72,30 @@ Katalog `.venv` nie trafia do repozytorium.
 ### Wyniki podstawowe (80/20)
 
 ```bash
-python scripts/compare_methods.py data/processed/sample-clean.csv --output-dir results/lab4 --test-size 0.2 --seed 42
+python scripts/compare_methods.py data/processed/sample-clean.csv --data-version otomoto-2026-11-01-sample --test-size 0.2 --seed 42
 ```
 
 ### Próba wrażliwości (70/30)
 
 ```bash
-python scripts/compare_methods.py data/processed/sample-clean.csv --output-dir results/lab4/sensitivity --test-size 0.3 --seed 42
+python scripts/compare_methods.py data/processed/sample-clean.csv --data-version otomoto-2026-11-01-sample --test-size 0.3 --seed 42
 ```
 
+Każdy run trafia do unikalnego katalogu `results/runs/<data_version>/<run_id>/` i zawiera `run.json` oraz `comparison.csv` i `observations.csv`. Ponowne uruchomienie tworzy nowy katalog, więc wyniki różnych runów nie nadpisują się. `run.json` zapisuje `data_version`, `created_at`, `input_sha256`, parametry i `status`; to z niego odbiorca odczytuje świeżość wyniku.
+
 Zmienia się wyłącznie `--test-size`. Ziarno 42 i `alpha=1.0` pozostają bez zmian, a wyniki wrażliwości trafiają do osobnego katalogu i nie nadpisują wyników podstawowych.
+
+Tryb zgodności `--output-dir <katalog>` zapisuje wynik w konkretnym katalogu. Taki katalog również dostaje `run.json`, a istniejące pliki nie są nadpisywane bez `--allow-overwrite`.
 
 ### Pliki wynikowe
 
 | Plik | Zawartość |
 |---|---|
-| `results/lab4/comparison.csv` | 2 wiersze — baseline i ridge dla podziału 80/20; kolumny `split`, `test_size`, `seed`, `method`, `n_train`, `n_test`, `mae_pln`, `rmse_pln`, `r2`, `mape_pct` |
-| `results/lab4/observations.csv` | 5 wierszy testowych — rzeczywista cena, prognozy obu metod, błędy bezwzględne i APE |
-| `results/lab4/sensitivity/comparison.csv` | te same kolumny dla podziału 70/30 (17/8) |
-| `results/lab4/sensitivity/observations.csv` | 8 wierszy testowych dla podziału 70/30 |
+| `results/runs/<data_version>/<run_id>/comparison.csv` | 2 wiersze — baseline i ridge; kolumny `split`, `test_size`, `seed`, `method`, `n_train`, `n_test`, `mae_pln`, `rmse_pln`, `r2`, `mape_pct` |
+| `results/runs/<data_version>/<run_id>/observations.csv` | wiersze testowe — rzeczywista cena, prognozy obu metod, błędy bezwzględne i APE |
+| `results/runs/<data_version>/<run_id>/run.json` | metadane runu: `run_id`, `data_version`, SHA256 wejścia, parametry, data i status |
+| `results/lab4/` | historyczne wyniki Lab 4 dla 80/20; `run.json` dopisany retroaktywnie |
+| `results/lab4/sensitivity/` | historyczne wyniki Lab 4 dla 70/30; również z `run.json` |
 
 Skrypt sprawdza wejście (wymagane kolumny, brak braków, ceny dodatnie), blokuje nadpisanie pliku wejściowego i wypisuje wzory metryk wraz z ręcznym przykładem na trzech liczbach.
 

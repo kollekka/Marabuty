@@ -222,7 +222,7 @@ Plik trafia do katalogu `results/runs/<data_version>/<run_id>/` i podlega tej sa
 4. **Wyniki trafiają do unikalnego katalogu runu.** Nowy format to `results/runs/<data_version>/<run_id>/` z `run.json`, `comparison.csv`, `observations.csv` i opcjonalnym `forecast.csv`. Jeśli katalog `run_id` już istnieje, skrypt kończy się błędem i nie nadpisuje plików. `run_id` zawiera czas i skrót parametrów, np. `20261109T120000Z-3f2a1c9d`.
 5. **Zapis jest atomowy.** Pliki powstają jako `*.tmp`, a po poprawnym zapisie są przenoszone przez `os.replace`. Nie zapisujemy bezpośrednio do pliku docelowego.
 6. **Metadane wiążą wynik z wejściem.** `run.json` zawiera `input_sha256`, `data_version`, `method`, `methods`, `code_commit` i `created_at`; manifest zawiera `model_version`, `data_version` i `input_sha256`.
-7. **Stan obecny.** `results/lab4/` jest stałym katalogiem z Lab 4 i nie ma `run.json`; ponowne uruchomienie z tym samym `--output-dir` nadpisuje `comparison.csv` i `observations.csv`. To luka opisana w #8; nowe uruchomienia powinny korzystać z `results/runs/`.
+7. **Stan obecny.** `results/lab4/` jest historycznym katalogiem z Lab 4; `run.json` dopisano retroaktywnie na podstawie historii commitów. Nowe uruchomienia domyślnie trafiają do `results/runs/<data_version>/<run_id>/`. Tryb `--output-dir` nadal pozwala zapisać wynik w konkretnym katalogu, ale bez `--allow-overwrite` nie nadpisuje istniejących plików.
 
 ## Walidacja, której nie da się wymusić w CSV/JSON
 

@@ -10,7 +10,7 @@ flowchart LR
         Train["Trening pełnego modelu<br/>PLANOWANY"]
         Bundle["price-ridge.joblib + manifest.json<br/>PLANOWANE"]
         Compare["compare_methods.py<br/>ISTNIEJE"]
-        Lab4["results/lab4/*.csv<br/>ISTNIEJE"]
+        Runs["results/runs/&lt;data_version&gt;/&lt;run_id&gt;/<br/>run.json + comparison.csv + observations.csv<br/>ISTNIEJE"]
     end
 
     subgraph Online["Online — pojedyncza wycena w API"]
@@ -31,7 +31,7 @@ flowchart LR
     Clean -->|"CSV: tylko new_used=Używane"| Train
     Train -->|"joblib + JSON: manifest z wersjami i cechami"| Bundle
     Clean -->|"CSV: 25 rekordów, podział 80/20 lub 70/30"| Compare
-    Compare -->|"CSV: comparison.csv i observations.csv"| Lab4
+    Compare -->|"CSV + run.json: data_version, created_at, parametry"| Runs
     User -->|"parametry auta i asking_price_pln"| UI
     UI -->|"JSON: make, model, year, mileage_km, ..., asking_price_pln"| API
     API -->|"JSON"| Validator
@@ -47,4 +47,4 @@ flowchart LR
     API -->|"JSON: prognoza, przedział, etykieta, wersje"| UI
     UI -->|"cena, przedział i ocena oferty"| User
     API -.->|"brak zapisu"| NoStore
-    Lab4 -.->|"raport ewaluacji"| User
+    Runs -.->|"raport ewaluacji i świeżości"| User
