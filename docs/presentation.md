@@ -15,9 +15,11 @@
 | Oczekiwany błąd | kod 1; komunikat `ERROR: Niepoprawne dane wejściowe: model: Field required`; **brak pliku** `results/lab8/demo-bad-02.json` |
 | Wariant awaryjny | [`results/lab6/forecast.json`](../results/lab6/forecast.json) — **zapisany wynik wcześniejszego wykonania** tego samego artefaktu i tego samego wejścia (`generated_at = 2026-11-29T19:31:41Z`). Oznaczyć jawnie: „to nie jest nowy przebieg”; nie podmieniać nim wyniku demo |
 | Nowe nazwy wyników | `results/lab8/demo-02.json` i `results/lab8/demo-bad-02.json`; CLI nie nadpisuje istniejących plików bez `--force`. W świeżym klonie tagu `demo-02.json` już istnieje, więc do odbioru użyj nowej nazwy, np. `results/odbior/demo-odbior.json`; nie używaj `--force` tylko po to, aby „przejść” demo. |
+| 3 najważniejsze stwierdzenia | 1) Ridge poprawia MAE/RMSE/R² względem baseline na próbce Lab 4, ale MAPE 33,35% i 25,84% nie spełnia progu 15% (dowód: `results/lab4/`, testy; nie wolno uogólniać na rynek). 2) UC-01 działa end-to-end: poprawny JSON daje prognozę, przedział i etykietę, a błąd kod ≠ 0 bez ceny 0 (dowód: 89 testów, CLI; braki: BOM #20, brak testów użyteczności). 3) Wynik jest identyfikowalny przez `model_version`, `data_version` i SHA256, a wersja ma tag `v1.0.0` (dowód: manifest, processing; jedna migawka, brak cen transakcyjnych). |
 | Limit wystąpienia | 7 minut łącznie z demo; pytania po prezentacji osobno |
 | Podział slajdów | A: problem, dane, wnioski; B: działanie i demo; C: architektura, testy, wydanie, wkład |
 | Zamrożenie treści | 70. minuta; po tym czasie zmieniamy tylko literówki i błędy merytoryczne |
+| Wymagania z Lab 2 i statusy z Lab 7 | R1 spełnione (poprawność, mediana 1,501 s); R2 spełnione w prototypie (pokrycie 0,802); R3 spełnione (API/CLI); R4 spełnione w raporcie, brak widoku w React; R5 spełnione dla udokumentowanych błędów, luka BOM #20; R6 niespełnione (MAPE 24,32–33,35% > 15%). Szczegóły: `docs/tests.md` i `docs/report.md` 5.4. |
 | Źródło slajdów | [`docs/slides.md`](slides.md) i generator [`scripts/build_slides.py`](../scripts/build_slides.py); eksport `slides.pptx` / `slides.pdf` |
 
 ## Demonstracja krok po kroku
