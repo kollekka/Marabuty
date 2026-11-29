@@ -37,31 +37,21 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
-from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
 
-TARGET = "price_pln"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-# Predyktory z kontraktu. ``city`` pomijamy, bo rozjeżdża wymiar po kodowaniu,
-# a ``generation`` i flagi ``has_*`` - z powodu braków i ryzyka przeuczenia.
-NUMERIC_FEATURES = ["year", "mileage_km", "engine_cc", "engine_power_km"]
-CATEGORICAL_FEATURES = [
-    "make",
-    "model",
-    "fuel_type",
-    "gearbox",
-    "transmission",
-    "body_type",
-    "new_used",
-    "region",
-]
-
-REQUIRED_COLUMNS = [TARGET] + NUMERIC_FEATURES + CATEGORICAL_FEATURES
+from app.modeling import (
+    CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
+    REQUIRED_COLUMNS,
+    TARGET,
+    build_pipeline,
+    compute_metrics,
+)
 
 COMPARISON_COLUMNS = [
     "split",
@@ -140,25 +130,6 @@ def split_label(test_size: float) -> str:
     return f"{train_share}_{test_share}"
 
 
-def compute_metrics(actual: np.ndarray, predicted: np.ndarray) -> dict[str, float]:
-    """Liczy MAE, RMSE, R^2 i MAPE bezpośrednio ze wzorów."""
-    actual = np.asarray(actual, dtype=float)
-    predicted = np.asarray(predicted, dtype=float)
-    errors = actual - predicted
-
-    mae = float(np.mean(np.abs(errors)))
-    rmse = float(np.sqrt(np.mean(errors**2)))
-
-    ss_res = float(np.sum(errors**2))
-    ss_tot = float(np.sum((actual - actual.mean()) ** 2))
-    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")
-
-    positive = actual > 0
-    mape = float(np.mean(np.abs(errors[positive] / actual[positive])) * 100) if positive.any() else float("nan")
-
-    return {"mae_pln": mae, "rmse_pln": rmse, "r2": r2, "mape_pct": mape}
-
-
 def self_check_metrics() -> None:
     """Pokazuje wzory na trzech liczbach i porównuje wynik ze sklearn."""
     actual = np.array([100.0, 200.0, 300.0])
@@ -184,27 +155,6 @@ def self_check_metrics() -> None:
             raise AssertionError(f"Metryka {key} niezgodna ze sklearn: {value} != {reference[key]}")
     print("  zgodność ze sklearn.metrics: tak")
     print()
-
-
-def build_model(alpha: float) -> Pipeline:
-    """Pipeline: imputacja i kodowanie dopasowane tylko na train."""
-    numeric = Pipeline([("imputer", SimpleImputer(strategy="median"))])
-    categorical = Pipeline(
-        [
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            (
-                "onehot",
-                OneHotEncoder(handle_unknown="ignore", min_frequency=2, sparse_output=False),
-            ),
-        ]
-    )
-    preprocess = ColumnTransformer(
-        [
-            ("num", numeric, NUMERIC_FEATURES),
-            ("cat", categorical, CATEGORICAL_FEATURES),
-        ]
-    )
-    return Pipeline([("preprocess", preprocess), ("ridge", Ridge(alpha=alpha))])
 
 
 def baseline_predictions(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
@@ -243,7 +193,7 @@ def validate_input(df: pd.DataFrame, test_size: float) -> None:
 def run(df: pd.DataFrame, args: argparse.Namespace, split: str, train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     baseline_pred = baseline_predictions(train, test)
 
-    model = build_model(alpha=args.alpha)
+    model = build_pipeline(alpha=args.alpha)
     model.fit(train[NUMERIC_FEATURES + CATEGORICAL_FEATURES], np.log1p(train[TARGET].to_numpy()))
     model_pred = np.expm1(model.predict(test[NUMERIC_FEATURES + CATEGORICAL_FEATURES]))
 

@@ -17,6 +17,7 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 - [Opis problemu](docs/problem.md)
 - [Ocena źródła danych](docs/data.md)
 - [Słownik danych](docs/data-dictionary.md)
+- [Przedział niepewności prognozy (R2)](docs/interval.md)
 - [Architektura i UC-01](docs/architecture.md)
 - [Model logiczny danych](docs/data-model.md)
 - [Model fizyczny — schemat plików](docs/data-model-physical.md)
@@ -102,7 +103,17 @@ python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload
 ```
 
-Żądanie zawiera parametry samochodu używanego oraz `asking_price_pln`. API zwraca prognozę, przedział niepewności i ocenę ceny oferty. Model musi być dostępny w `models/price-ridge.joblib`, a jego manifest w `models/manifest.json`. Do czasu dostarczenia zgodnego artefaktu poprawne żądanie zwraca `503 model_not_ready`.
+Żądanie zawiera parametry samochodu używanego oraz `asking_price_pln`. API zwraca prognozę, przedział niepewności i ocenę ceny oferty. Model jest dostępny w `models/price-ridge.joblib`, a jego manifest w `models/manifest.json`. Jeżeli artefakt zostanie usunięty lub będzie niezgodny z kontraktem, poprawne żądanie zwraca `503 model_not_ready`.
+
+Metodę kalibracji przedziału, pokrycie i wynik na pełnym zbiorze aut `Używane` opisuje [docs/interval.md](docs/interval.md). Artefakt można odtworzyć z pełnego przetworzonego pliku:
+
+```powershell
+python scripts/train_model.py data/processed/full-2026-11-01.csv `
+    --model-dir models `
+    --data-version otomoto-2026-11-01 `
+    --model-version ridge-used-v1 `
+    --coverage 0.9 --seed 42
+```
 
 Testy API:
 

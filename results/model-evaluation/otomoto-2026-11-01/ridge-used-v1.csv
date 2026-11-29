@@ -1,0 +1,2 @@
+﻿data_version,model_version,method,interval_method,interval_coverage,n_train,n_calibration,n_test,mae_pln,rmse_pln,r2,mape_pct,empirical_coverage,mean_interval_width_pln,median_interval_width_pln,min_lower_pln,max_upper_pln,generated_at
+otomoto-2026-11-01,ridge-used-v1,ridge_log_linear,split_conformal_log_residual,0.9,142588,30555,30555,14241.765158357988,38676.517204240685,0.8442880797831087,24.3042118545958,0.899721813123875,67028.8183526488,43090.11075823786,462.83615385478276,4955902.106270655,2026-11-29T18:54:44Z
