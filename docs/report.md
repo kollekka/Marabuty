@@ -132,7 +132,21 @@ Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB
 
 ### 6.4. Sprawdzenie w nowym katalogu i dostęp bez logowania
 
-Wersję odbiera osoba B po utworzeniu taga: `git clone --branch v1.0.0 --single-branch <URL> projekt-odbior`, porównanie `HEAD` z `git rev-parse 'v1.0.0^{commit}'`, instalacja według README, testy oraz poprawny i błędny przypadek. Wynik odbioru trafia do opisu wydania lub Issue; tag nie jest przesuwany. Sprawdzenie linków względnych i dostępu do repozytorium bez logowania wykonano w A5 (wynik poniżej).
+Wersję odbiera osoba B po utworzeniu taga: `git clone --branch v1.0.0 --single-branch <URL> projekt-odbior`, porównanie `HEAD` z `git rev-parse 'v1.0.0^{commit}'`, instalacja według README, testy oraz poprawny i błędny przypadek. Wynik odbioru trafia do opisu wydania lub Issue; tag nie jest przesuwany.
+
+### 6.5. Sprawdzenie linków i dostępu bez logowania (A5)
+
+Sprawdzenie wykonano 2026-11-29 na gałęzi `feature/lab8-report`. Repozytorium <https://github.com/kollekka/Marabuty> otwiera się publicznie bez logowania i pokazuje README, dokumentację oraz historię.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Linki względne w `docs/report.md` | 78 linków, 0 brakujących plików; 23 linki zewnętrzne prowadzą do publicznego repozytorium GitHub (Issues/PR/commity). |
+| Linki w README do repozytorium | README linkuje `docs/user-guide.md`, ale **nie linkuje jeszcze** `docs/report.md`, `docs/presentation.md` ani taga `v1.0.0`; to zadanie C3 przed wydaniem. |
+| Prywatne dane i sekrety | Brak kluczy, haseł, prywatnych ścieżek i danych osobowych w raporcie, prezentacji i linkach. |
+| Widoczność plików Lab 8 | `docs/report.md` i `docs/presentation.md` są na gałęzi roboczej; po scaleniu zmian będą widoczne w `main` i w tagu. |
+| Karta projektu | Nie kopiowano karty projektu ani danych osobowych sprzedawców. |
+
+Wniosek: raport i jego linki są spójne. Brak linku README do raportu, prezentacji i taga jest jawnie zapisany jako zadanie C3, a nie ukryty; bez niego punkt wejścia jest niepełny.
 
 
 ## 7. Ograniczenia i rozwój
