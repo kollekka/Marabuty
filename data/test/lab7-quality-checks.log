@@ -1,0 +1,13 @@
+PASS  Wczytanie pliku: data\processed\sample-clean.csv
+PASS  Liczba rekord├│w i kolumn: 25 rekord├│w, 81 kolumn
+PASS  Wymagane kolumny: wszystkie obecne
+PASS  ID niepuste i unikalne: 25 unikalnych ID, 0 pustych, 0 duplikat├│w
+PASS  Typy kolumn liczbowych: wszystkie kolumny liczbowe
+PASS  Format daty created_at: wszystkie daty w formacie ISO 8601
+PASS  Zakresy warto┼Ťci: wszystkie warto┼Ťci w zakresie
+PASS  Dozwolone kategorie: wszystkie kategorie dozwolone
+PASS  Flagi 0/1: 51 kolumn flag poprawnych
+PASS  Kompletno┼Ť─ç kolumn kluczowych: brak brak├│w
+
+Kontrole: 10 PASS, 0 FAIL
+Wynik: PASS

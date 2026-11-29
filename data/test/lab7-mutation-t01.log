@@ -1,0 +1,77 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_t01_forecast_matches_manual_lab4_result _________________
+
+lab4_split = (            id            created_at  ...  has_vin  has_registration
+9   6151169494  2026-10-30T23:13:00Z  ...       ...       1                 1
+11  6151449944  2026-10-30T19:12:44Z  ...        1                 1
+
+[5 rows x 81 columns])
+vehicle = {'year': 2013, 'mileage_km': 140315, 'engine_cc': 1199, 'engine_power_km': 82, ...}
+
+    def test_t01_forecast_matches_manual_lab4_result(
+        lab4_split: tuple[pd.DataFrame, pd.DataFrame], vehicle: dict[str, object]
+    ) -> None:
+        train, _ = lab4_split
+    
+>       result = forecast(train, vehicle)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_calculation.py:75: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\method.py:239: in forecast
+    prepared = prepare_history(history, min_rows=min_rows)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+history =             id            created_at  ...  has_vin  has_registration
+9   6151169494  2026-10-30T23:13:00Z  ...        ...       1                 1
+6   6151359239  2026-11-01T11:43:00Z  ...        1                 0
+
+[20 rows x 81 columns]
+min_rows = 20
+
+    def prepare_history(
+        history: pd.DataFrame,
+        *,
+        min_rows: int = MIN_HISTORY_ROWS,
+    ) -> pd.DataFrame:
+        """Waliduje historiŕ i zwraca kopiŕ kolumn w typach wymaganych przez model.
+    
+        Funkcja nie imputuje brakˇw i nie zmienia kolejnoťci wierszy. Brak
+        wymaganej kolumny, za krˇtka lub pusta historia, tekst w kolumnie
+        liczbowej, cena niedodatnia albo niesko˝czona ko˝cz╣ siŕ ``ValueError``.
+        """
+    
+        if not isinstance(history, pd.DataFrame):
+            raise ValueError("Historia musi byŠ ramk╣ pandas.DataFrame")
+        if history.empty:
+            raise ValueError(
+                f"Historia jest pusta; przeka┐ co najmniej {MIN_HISTORY_ROWS} wierszy"
+            )
+        duplicate_columns = history.columns[history.columns.duplicated()].tolist()
+        if duplicate_columns:
+            raise ValueError(
+                "Historia zawiera zduplikowane kolumny: "
+                + ", ".join(str(column) for column in duplicate_columns)
+            )
+    
+        required = [TARGET, *MODEL_FEATURES]
+        missing_columns = [column for column in required if column not in history.columns]
+        if missing_columns:
+            raise ValueError(
+                "Brak wymaganych kolumn w historii: " + ", ".join(missing_columns)
+            )
+        if isinstance(min_rows, bool) or not isinstance(min_rows, int) or min_rows < 1:
+            raise ValueError("min_rows musi byŠ dodatni╣ liczb╣ ca│kowit╣")
+        if len(history) <= min_rows:
+>           raise ValueError(
+                f"Za krˇtka historia: {len(history)} wierszy, "
+                f"wymagane co najmniej {min_rows}"
+            )
+E           ValueError: Za krˇtka historia: 20 wierszy, wymagane co najmniej 20
+
+src\method.py:106: ValueError
+=========================== short test summary info ===========================
+FAILED tests/test_calculation.py::test_t01_forecast_matches_manual_lab4_result
+1 failed in 1.90s
