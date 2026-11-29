@@ -96,9 +96,15 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 
 **Werdykt:** brak blokad. Uwagi o szerokim `except Exception`, duplikacji `MODEL_FEATURES` i komentarzu przy `Półautomatyczna` są porządkowe i mogą trafić do osobnego zadania.
 
-## 5. Statusy wymaga?
+## 5. Statusy wymagań
 
-[Ka?da osoba uzupe?nia wiersze przypisanych wymaga?; `kollekka`: R1, R3, R5.]
+Tabelę uzupełnia każda osoba tylko dla swoich wymagań. Poniżej wiersze `MrKabas` (R2, R4, R6); R1, R3 i R5 uzupełnia `kollekka`.
+
+| ID | Kryterium | Dowód, test lub pomiar | Wynik | Status | Zakres oceny |
+|---|---|---|---|---|---|
+| R2 | Każda prognoza ma dolną i górną granicę przedziału, a przedział zawiera prognozę punktową. | `tests/test_integration.py` (T-07), `tests/test_model_integration.py`, [`docs/interval.md`](interval.md); manifest `interval_method=split_conformal_abs_residual`, `interval_coverage=0.8`; `results/lab6/training-metrics.json` | CLI i API zwracają `prediction_interval_pln`; pokrycie empiryczne 0,802 przy nominalnym 0,8 na 30 555 wierszach testu | spełnione | Prototyp na pełnym zbiorze `Używane`; metoda wymaga dalszej walidacji na skrajnych autach i nowych migawkach |
+| R4 | Raport i aplikacja pokazują ranking ważności cech oraz wykres dla co najmniej trzech metod. | [`docs/feature-importance.md`](feature-importance.md); `results/feature-importance/otomoto-2026-11-01/20261129T191402Z-4bfd5281/feature_importance.csv`, `model_comparison.csv`, `feature_importance.png` | Porównano Ridge, las losowy i HistGradientBoosting; jest ranking cech i wykres | spełnione | Pełny zbiór `Używane`, jeden run; ważność cech jest zależna od modelu, nie jest wnioskiem przyczynowym |
+| R6 | Model na teście ma lepsze MAE, RMSE i R² niż baseline oraz MAPE nie przekracza ok. 15%. | `results/lab4/comparison.csv`; `results/lab7/analytical-observations.csv`; `results/lab7/quality-summary.json`; `results/lab6/training-metrics.json` | 80/20: MAE 39 530,62 vs baseline 185 699,90 PLN, RMSE 65 989,83 vs 350 138,20 PLN, R² 0,9569 vs −0,2127, MAPE 33,35% > 15%. 70/30: MAE 20 386,01 vs 135 692,44 PLN, RMSE 30 384,92 vs 280 966,13 PLN, R² 0,9864 vs −0,1587, MAPE 25,84% > 15%. Pełny zbiór: MAPE 24,32% > 15%. | niespełnione | Warunki MAE, RMSE i R² są spełnione, ale próg MAPE nie; 5–8 obserwacji testowych w próbce, pełny test 30 555 wierszy, ceny ofertowe |
 
 ## 6. Sprawdzenie dokumentacji (kollekka)
 
