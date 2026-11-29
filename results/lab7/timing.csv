@@ -1,0 +1,6 @@
+repeat,n,seconds,python_version,platform,status,exit_code,estimated_price_pln
+1,1,1.472195,3.9.13,"Windows-10-10.0.26200-SP0 / AMD64 / AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",PASS,0,70112.82
+2,1,1.476588,3.9.13,"Windows-10-10.0.26200-SP0 / AMD64 / AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",PASS,0,70112.82
+3,1,1.511593,3.9.13,"Windows-10-10.0.26200-SP0 / AMD64 / AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",PASS,0,70112.82
+4,1,1.500642,3.9.13,"Windows-10-10.0.26200-SP0 / AMD64 / AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",PASS,0,70112.82
+5,1,1.536717,3.9.13,"Windows-10-10.0.26200-SP0 / AMD64 / AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",PASS,0,70112.82
