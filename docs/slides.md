@@ -16,7 +16,7 @@ Wszystkie liczby pochodzą z results/ i docs/; nie dodawać liczb bez dowodu.
 
 **Problem:** kupujący potrzebuje orientacyjnego zakresu i oceny oferty, a nie pozornej precyzji.
 
-- R1 — cena w PLN w kilka sekund
+- R1 — cena w PLN w kilka sekund (T-10: mediana 1,501 s)
 - R2 — przedział niepewności
 - R3 — poniżej / w granicach / powyżej prognozy
 
@@ -44,9 +44,9 @@ Ograniczenie: jedna migawka 2026-11-01, ceny ofertowe, brak historii cen.
 
 ---
 
-# Ridge bije medianę, ale próg 15% MAPE nie jest spełniony
+# Ridge bije baseline, ale próg 15% MAPE nie jest spełniony
 
-**Ten sam podział 80/20 i ten sam test: 40 740 aut.**
+**Nie jest najdokładniejszy: las losowy i HGB mają niższe MAE, ale MAPE 21,7–22,1% nadal przekracza próg.**
 
 ![w:820](slides-assets/chart-model-mae.png)
 
@@ -54,7 +54,7 @@ Ograniczenie: jedna migawka 2026-11-01, ceny ofertowe, brak historii cen.
 |---|---:|---:|
 | MAE | 14 049 PLN | 31 392 PLN |
 | MAPE | 24,5% | 67,2% |
-| Przedział 80% | pokrycie 0,802 | — |
+| Przedział 80% | pokrycie 0,802 (artefakt 70/15/15) | — |
 
 Las losowy i HistGradientBoosting: MAE 12,8–12,9 tys. PLN, MAPE 21,7–22,1%. Ridge wybrano za interpretowalność.
 
@@ -84,6 +84,7 @@ Las losowy i HistGradientBoosting: MAE 12,8–12,9 tys. PLN, MAPE 21,7–22,1%. 
 - mediana CLI 1,501 s (5 powtórzeń, T-10)
 - pokrycie przedziału 0,802 przy nominalnym 0,8
 - błędne wejście: kod 1, komunikat `model: Field required`, brak pliku
+- UI zaokrągla 70 112,82 do 70 113 zł; JSON zachowuje grosze
 
 ---
 
@@ -95,7 +96,7 @@ Las losowy i HistGradientBoosting: MAE 12,8–12,9 tys. PLN, MAPE 21,7–22,1%. 
 
 Co wiemy: wszystkie modele biją baseline; przedział ma pokrycie 0,802.
 
-Granice: MAPE 24,3–24,5% > 15%; jedna migawka; ceny ofertowe; przedział globalny.
+Granice: MAPE 24,3–24,5% > 15%; jedna migawka; ceny ofertowe; przedział globalny może nie obejmować skrajnych aut.
 
 ---
 

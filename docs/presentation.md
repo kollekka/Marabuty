@@ -14,7 +14,7 @@
 | Przypadek błędny | kopia wejścia bez pola `model`: [`data/test/forecast-request-bad.json`](../data/test/forecast-request-bad.json); polecenie z `--output results/lab8/demo-bad-02.json` |
 | Oczekiwany błąd | kod 1; komunikat `ERROR: Niepoprawne dane wejściowe: model: Field required`; **brak pliku** `results/lab8/demo-bad-02.json` |
 | Wariant awaryjny | [`results/lab6/forecast.json`](../results/lab6/forecast.json) — **zapisany wynik wcześniejszego wykonania** tego samego artefaktu i tego samego wejścia (`generated_at = 2026-11-29T19:31:41Z`). Oznaczyć jawnie: „to nie jest nowy przebieg”; nie podmieniać nim wyniku demo |
-| Nowe nazwy wyników | `results/lab8/demo-02.json` i `results/lab8/demo-bad-02.json`; CLI nie nadpisuje istniejących plików bez `--force` |
+| Nowe nazwy wyników | `results/lab8/demo-02.json` i `results/lab8/demo-bad-02.json`; CLI nie nadpisuje istniejących plików bez `--force`. W świeżym klonie tagu `demo-02.json` już istnieje, więc do odbioru użyj nowej nazwy, np. `results/odbior/demo-odbior.json`; nie używaj `--force` tylko po to, aby „przejść” demo. |
 | Limit wystąpienia | 7 minut łącznie z demo; pytania po prezentacji osobno |
 | Podział slajdów | A: problem, dane, wnioski; B: działanie i demo; C: architektura, testy, wydanie, wkład |
 | Zamrożenie treści | 70. minuta; po tym czasie zmieniamy tylko literówki i błędy merytoryczne |
@@ -30,6 +30,8 @@ Plik wejściowy zawiera pełny kontrakt `POST /predict`: markę, model, rok, prz
 python -m src.main --input data/test/forecast-request.json `
   --output results/lab8/demo-02.json
 ```
+
+W świeżym klonie tagu plik `results/lab8/demo-02.json` jest już zapisany, więc CLI odmówi nadpisania. To oczekiwane zachowanie. Do odbioru lub kolejnej próby wybierz nową nazwę, np. `results/odbior/demo-odbior.json`; nie dodawaj `--force` tylko po to, by pokaz „przeszedł”.
 
 Oczekiwany wynik na konsoli:
 
@@ -101,7 +103,7 @@ Nie kopiujemy tego pliku pod nazwę `demo-02.json` i nie udajemy, że powstał w
 
 ## Próba i obserwacje
 
-Protokół próby z pomiarem czasu, obserwacjami, poprawką i ponownym sprawdzeniem znajduje się w [`docs/rehearsal.md`](rehearsal.md). Slajdy i PDF są w [`slides.pptx`](../slides.pptx) oraz [`slides.pdf`](../slides.pdf); źródło treści to [`docs/slides.md`](slides.md).
+Protokół próby z pomiarem czasu, obserwacjami, poprawką i ponownym sprawdzeniem znajduje się w [`docs/rehearsal.md`](rehearsal.md). Próba zajęła **6:55**; po poprawkach **6:58**. Najdłuższa część to metoda (1:30), demo poprawne 1,4 s, błędne 1,1 s. Slajdy i PDF są w [`slides.pptx`](../slides.pptx) oraz [`slides.pdf`](../slides.pdf); źródło treści to [`docs/slides.md`](slides.md).
 
 ## Pytania po prezentacji
 

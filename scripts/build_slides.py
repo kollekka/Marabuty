@@ -403,7 +403,7 @@ def build_pptx() -> None:
         "Źródło: docs/problem.md (R1–R3), docs/architecture.md (UC-01).",
     )
     requirements = [
-        ("R1", "Cena w PLN w kilka sekund", "formularz lub CLI"),
+        ("R1", "Cena w PLN w kilka sekund", "T-10: mediana 1,501 s"),
         ("R2", "Przedział niepewności", "dolna i górna granica"),
         ("R3", "Ocena ceny oferty", "poniżej / w granicach / powyżej"),
     ]
@@ -485,8 +485,8 @@ def build_pptx() -> None:
         prs,
         3,
         "03 · metoda i baseline",
-        "Ridge bije medianę, ale próg 15% MAPE nie jest spełniony",
-        "Ten sam podział 80/20 i ten sam test: 40 740 aut. Baseline to mediana ceny dla marki i modelu.",
+        "Ridge bije baseline, ale próg 15% MAPE nie jest spełniony",
+        "Nie jest najdokładniejszy: las losowy i HGB mają niższe MAE, ale MAPE 21,7–22,1% nadal przekracza próg.",
         "Źródło: results/feature-importance/.../model_comparison.csv; results/lab6/training-metrics.json; docs/experiment.md.",
     )
     add_picture_frame(slide, ASSETS / "chart-model-mae.png", 0.66, 2.18, 7.1, 3.74)
@@ -494,7 +494,7 @@ def build_pptx() -> None:
 
     add_stat(slide, 8.05, 2.18, 2.2, 1.25, "Ridge", "14 049 PLN", "MAE; baseline 31 392 PLN", accent=GREEN)
     add_stat(slide, 10.43, 2.18, 2.2, 1.25, "MAPE", "24,5%", "próg R6: ≤ 15%", accent=DANGER, fill=DANGER_SOFT)
-    add_stat(slide, 8.05, 3.62, 2.2, 1.25, "Przedział 80%", "0,802", "pokrycie na 30 555 testach", accent=GOLD)
+    add_stat(slide, 8.05, 3.62, 2.2, 1.25, "Przedział 80%", "0,802", "artefakt 70/15/15; 30 555 testów", accent=GOLD)
     add_stat(slide, 10.43, 3.62, 2.2, 1.25, "Wybór", "Ridge", "interpretowalny, stabilny", accent=GREEN)
 
     add_rect(slide, 8.05, 5.12, 4.58, 1.22, fill=SURFACE, line=LINE, radius=0.06)
@@ -600,8 +600,9 @@ def build_pptx() -> None:
         4.2,
         0.9,
         [
-            "Poprawny wynik ma jednostkę, przedział i wersje.",
-            "Błędne wejście nie tworzy ceny ani pliku.",
+            "JSON: 70 112,82 PLN, przedział i wersje.",
+            "UI zaokrągla do 70 113 zł; to ten sam wynik.",
+            "Błędne wejście: kod 1, brak ceny i pliku.",
         ],
         size=8.5,
         spacing=3,
@@ -617,7 +618,7 @@ def build_pptx() -> None:
         font=MONO,
         color=GREEN_DARK,
     )
-    add_text(slide, 0.66, 6.72, 12.0, 0.25, "Wynik w JSON: 70 112,82 PLN; UI zaokrągla do 70 113 zł. Przedział w JSON: 53 302,70–86 922,94 PLN.", size=7.8, color=MUTED)
+    add_text(slide, 0.66, 6.72, 12.0, 0.25, "Plik demo: results/lab8/demo-02.json; UI formatuje tę samą odpowiedź z API/CLI.", size=7.8, color=MUTED)
     slide.notes_slide.notes_text_frame.text = (
         "Przejście do demo: uruchomić CLI, pokazać wynik, potem przypadek błędny. "
         "Powiedzieć, że 89 testów to stan main, a 1,501 s to pomiar T-10 z jednej maszyny. "
@@ -662,7 +663,7 @@ def build_pptx() -> None:
             "MAPE 24,3–24,5% > 15%; MAE ok. 14 tys. PLN.",
             "Jedna migawka, ceny ofertowe, brak transakcji.",
             "Ranking nie dowodzi przyczynowości.",
-            "Przedział globalny, nie per marka/model.",
+            "Przedział globalny; skrajne auta mogą wypaść poza zakres.",
         ],
         size=8.6,
         color=INK,
@@ -694,7 +695,7 @@ def build_pptx() -> None:
             [
                 "Walidacja danych wejściowych i API",
                 "Testy T-01–T-06, przegląd dokumentacji",
-                "Raport i domykanie luk (C3, BOM)",
+                "Audyt dokumentacji i zgłoszenie #20 (BOM)",
             ],
             "tests/test_calculation.py · docs/tests.md",
             GREEN,
@@ -770,7 +771,7 @@ def build_markdown() -> None:
 
         **Problem:** kupujący potrzebuje orientacyjnego zakresu i oceny oferty, a nie pozornej precyzji.
 
-        - R1 — cena w PLN w kilka sekund
+        - R1 — cena w PLN w kilka sekund (T-10: mediana 1,501 s)
         - R2 — przedział niepewności
         - R3 — poniżej / w granicach / powyżej prognozy
 
@@ -798,9 +799,9 @@ def build_markdown() -> None:
 
         ---
 
-        # Ridge bije medianę, ale próg 15% MAPE nie jest spełniony
+        # Ridge bije baseline, ale próg 15% MAPE nie jest spełniony
 
-        **Ten sam podział 80/20 i ten sam test: 40 740 aut.**
+        **Nie jest najdokładniejszy: las losowy i HGB mają niższe MAE, ale MAPE 21,7–22,1% nadal przekracza próg.**
 
         ![w:820](slides-assets/chart-model-mae.png)
 
@@ -808,7 +809,7 @@ def build_markdown() -> None:
         |---|---:|---:|
         | MAE | 14 049 PLN | 31 392 PLN |
         | MAPE | 24,5% | 67,2% |
-        | Przedział 80% | pokrycie 0,802 | — |
+        | Przedział 80% | pokrycie 0,802 (artefakt 70/15/15) | — |
 
         Las losowy i HistGradientBoosting: MAE 12,8–12,9 tys. PLN, MAPE 21,7–22,1%. Ridge wybrano za interpretowalność.
 
@@ -838,6 +839,7 @@ def build_markdown() -> None:
         - mediana CLI 1,501 s (5 powtórzeń, T-10)
         - pokrycie przedziału 0,802 przy nominalnym 0,8
         - błędne wejście: kod 1, komunikat `model: Field required`, brak pliku
+        - UI zaokrągla 70 112,82 do 70 113 zł; JSON zachowuje grosze
 
         ---
 
@@ -849,7 +851,7 @@ def build_markdown() -> None:
 
         Co wiemy: wszystkie modele biją baseline; przedział ma pokrycie 0,802.
 
-        Granice: MAPE 24,3–24,5% > 15%; jedna migawka; ceny ofertowe; przedział globalny.
+        Granice: MAPE 24,3–24,5% > 15%; jedna migawka; ceny ofertowe; przedział globalny może nie obejmować skrajnych aut.
 
         ---
 
