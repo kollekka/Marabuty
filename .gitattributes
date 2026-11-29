@@ -1,2 +1,5 @@
 data/*.csv filter=lfs diff=lfs merge=lfs -text
 data/raw/*.csv filter=lfs diff=lfs merge=lfs -text
+# Próbka jest wersjonowana zwykłym plikiem; CRLF utrzymuje ten sam SHA256
+# w checkoucie Windows i Linux, czego wymaga results/lab4/run.json.
+data/processed/sample-clean.csv text eol=crlf

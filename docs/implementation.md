@@ -129,7 +129,7 @@ JSON z polami `make`, `model`, `year`, `mileage_km`, opcjonalnie
 
 ### Weryfikacja
 
-Sprawdzona wersja: commit `f8f0fd1` (C1–C4), po scaleniu `src/method.py`
+Sprawdzona wersja: commit `daafb0d`, po scaleniu `src/method.py`
 i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
 
 | Sprawdzenie | Wynik |
@@ -148,7 +148,7 @@ i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
 |---|---|---|---|
 | Adrian Świeca | dane, walidacja, konfiguracja | [#6](https://github.com/kollekka/Marabuty/issues/6), [#9](https://github.com/kollekka/Marabuty/issues/9), [#13](https://github.com/kollekka/Marabuty/issues/13), [PR #14](https://github.com/kollekka/Marabuty/pull/14) | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py`, `requirements.txt`, `.env.example`, `.gitignore`; sekcje 1 i 4 oraz odtworzenie 3.2 |
 | Kacper Stopa | metoda, kalibrator, ocena | [#1](https://github.com/kollekka/Marabuty/issues/1), [#4](https://github.com/kollekka/Marabuty/issues/4), [#5](https://github.com/kollekka/Marabuty/issues/5), [#8](https://github.com/kollekka/Marabuty/issues/8), [#11](https://github.com/kollekka/Marabuty/issues/11), [PR #16](https://github.com/kollekka/Marabuty/pull/16) | `src/method.py`, `tests/test_method.py`, `scripts/train_model.py`, `app/interval.py`, `scripts/feature_importance.py`, `scripts/validate_files.py`; sekcja 5 |
-| Bartłomiej Taper | interfejs, eksport, integracja, README | [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit `f5a1967`, commit `f8f0fd1` | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `tests/test_main.py`, `frontend/`, `scripts/validate_training_data.py`, `tests/test_training_validation.py`, README, sekcje 2–3 |
+| Bartłomiej Taper | interfejs, eksport, integracja, README | [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit `f5a1967`, commit `daafb0d` | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `tests/test_main.py`, `frontend/`, `scripts/validate_training_data.py`, `tests/test_training_validation.py`, README, sekcje 2–3 |
 
 ### 3.2. Odtworzenie według README (weryfikacja Adriana Świecy)
 
@@ -181,7 +181,7 @@ Sprawdzono moduł `src/method.py` i testy `tests/test_method.py` z commita
 - **Higiena zmiany:** brak sekretów, plików tymczasowych i nowych zależności
   poza już zadeklarowanymi; testy przechodzą.
 - **Uwaga niewymagająca blokady:** `forecast` trenuje pipeline przy każdym
-  wywołaniu. Dla pojedynczej wyceny w Lab 6 jest to poprawne i zgodne z MVP,
+  wywołaniu. Dla pojedynczej wyceny w MVP jest to poprawne i zgodne z zakresem,
   ale droższe niż użycie gotowego artefaktu z `models/`; ewentualna
   optymalizacja nie zmienia kryteriów odbioru.
 
@@ -193,11 +193,11 @@ Wniosek: PR spełnia kryteria odbioru; brak uwag krytycznych.
 - Model jest trenowany na jednej migawce z 2026-11-01 i cenach ofertowych, a nie transakcyjnych. Wynik jest orientacyjny i nie pozwala prognozować zmian cen w czasie. Na teście pełnego zbioru MAE wynosi 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426, a MAPE 24,32%, więc próg ok. 15% z R6 nie jest spełniony.
 - Przedział niepewności jest wstępnie kalibrowany na zbiorze kalibracyjnym (split conformal). Poziom pokrycia i metodę trzeba zweryfikować na pełnym zbiorze; zadanie [#4](https://github.com/kollekka/Marabuty/issues/4) pozostaje otwarte.
 - Formularz React istnieje w `frontend/` i realizuje UC-01 (#3): walidację, wywołanie `POST /predict`, prognozę, przedział i ocenę oferty. Interfejs jest uruchamiany przez Vite i proxuje żądania do API.
-- Ranking ważności cech dla trzech metod (R4) nie jest zaimplementowany; zadanie [#5](https://github.com/kollekka/Marabuty/issues/5).
+- Ranking ważności cech dla trzech metod (R4) jest zaimplementowany w `scripts/feature_importance.py`; wyniki i wykres opisuje [raport ważności cech](feature-importance.md), a pliki są w `results/feature-importance/`.
 - Walidacja schematu manifestu i plików wynikowych jest częścią runtime, ale pełny walidator z testami pozostaje w [#11](https://github.com/kollekka/Marabuty/issues/11).
 - Walidator danych treningowych z filtrem `new_used = Używane` i kontrolą chronologii jest w [#7](https://github.com/kollekka/Marabuty/issues/7). Obecny `src/data_loader.py` sprawdza schemat, zakresy, typy, `id` i daty, a filtrowanie `Używane` wykonuje skrypt treningowy.
 - Metadane świeżości (`generated_at`, `data_version`) w wynikach Lab 4 pozostają zadaniem [#8](https://github.com/kollekka/Marabuty/issues/8).
-- `gearbox = Półautomatyczna` jest przyjmowane przez API jako wartość forward-compatible, ale nie występuje w migawce ani w słowniku jako zaobserwowana kategoria. Decyzję o ewentualnym usunięciu zostawia [#11](https://github.com/kollekka/Marabuty/issues/11).
+- `gearbox = Półautomatyczna` jest dopuszczone przez loader danych treningowych, ale API odrzuca tę wartość (`app/schemas.py`), bo nie występuje w migawce ani w słowniku jako zaobserwowana kategoria. Decyzję o ewentualnym usunięciu z loadera zostawia [#11](https://github.com/kollekka/Marabuty/issues/11).
 - Ciągłość i kolejność dat nie są wymagane dla pojedynczego żądania UC-01. Loader może je sprawdzić opcjonalnie (`require_ordered_dates`, okno `min_created_at`/`max_created_at`).
 
 ## 5. Ocena usprawnienia implementacji
