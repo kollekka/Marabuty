@@ -1,0 +1,5 @@
+# Zależności do wygenerowania slajdów i sprawdzenia PDF.
+# Nie są potrzebne do uruchomienia aplikacji ani testów.
+matplotlib>=3.7
+python-pptx>=1.0
+pymupdf>=1.24
