@@ -1,0 +1,6 @@
+repeat,n,seconds,python_version,platform,status,exit_code,estimated_price_pln
+1,1,1.145206,3.10.6,"Windows-10-10.0.26300-SP0 / AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",PASS,0,70112.82
+2,1,1.452201,3.10.6,"Windows-10-10.0.26300-SP0 / AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",PASS,0,70112.82
+3,1,1.477406,3.10.6,"Windows-10-10.0.26300-SP0 / AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",PASS,0,70112.82
+4,1,1.267172,3.10.6,"Windows-10-10.0.26300-SP0 / AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",PASS,0,70112.82
+5,1,1.128770,3.10.6,"Windows-10-10.0.26300-SP0 / AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",PASS,0,70112.82
