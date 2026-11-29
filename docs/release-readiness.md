@@ -30,13 +30,13 @@ Nie wykryto błędów blokujących główną operację. Poprawka #20 jest zmian�
 |---|---|---|
 | `kollekka` (Adrian Świeca) | dane, walidacja, konfiguracja; plan testów T-01–T-06; przegląd dokumentacji | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py`, `tests/test_calculation.py`, [PR #14](https://github.com/kollekka/Marabuty/pull/14), [PR #21](https://github.com/kollekka/Marabuty/pull/21) |
 | `MrKabas` (Kacper Stopa) | metoda, kalibrator, trening, jakość, test integracyjny T-07–T-09, odbiór wersji | `src/method.py`, `scripts/train_model.py`, `app/interval.py`, `scripts/compare_lab4_quality.py`, `tests/test_integration.py`, [PR #16](https://github.com/kollekka/Marabuty/pull/16), [PR #17](https://github.com/kollekka/Marabuty/pull/17), [PR #19](https://github.com/kollekka/Marabuty/pull/19) |
-| `Hjartlos` (Bartłomiej Taper) | interfejs API/CLI, formularz React, walidacja treningowa, CI, pomiar, dokumentacja użytkowa, wydanie i tag | `src/main.py`, `frontend/`, `scripts/validate_training_data.py`, `.github/workflows/check.yml`, `scripts/benchmark.py`, `docs/user-guide.md`, `docs/tests.md`, tag `v1.0.0`, [PR #24](https://github.com/kollekka/Marabuty/pull/24) |
+| `Hjartlos` (Bartłomiej Taper) | interfejs API/CLI, formularz React, walidacja treningowa, CI, pomiar, dokumentacja użytkowa, wydanie i tag | `src/main.py`, `frontend/`, `scripts/validate_training_data.py`, `.github/workflows/check.yml`, `scripts/benchmark.py`, `docs/user-guide.md`, `docs/tests.md`, tag `v1.0.0`, [PR #24](https://github.com/kollekka/Marabuty/pull/24), [PR #25](https://github.com/kollekka/Marabuty/pull/25) |
 
 Sekcja 8 raportu ma rezultaty dla wszystkich trzech osób. Nagłówki ról zastąpiono nazwami, żeby wkład był czytelny bez mapowania A/B/C.
 
 ## 4. Wydanie i tag
 
-Tag `v1.0.0` istnieje i wskazuje wersję zaprezentowaną w raporcie; nie jest przesuwany. Zmiany dokumentacyjne po tagu (ten plik, linki README, nazwy w sekcji wkładu) są opisane jako różnica po wydaniu, a nie część tagu.
+Tag `v1.0.0` istnieje i wskazuje wersję zaprezentowaną w raporcie; nie jest przesuwany. Opis wydania: <https://github.com/kollekka/Marabuty/releases/tag/v1.0.0>. Zmiany dokumentacyjne po tagu (ten plik, linki README, nazwy w sekcji wkładu) są opisane jako różnica po wydaniu, a nie część tagu.
 
 Jeżeli po scaleniu PR zmieni się kod, zależności lub dane, wymagany jest nowy tag (np. `v1.0.1`) i ponowne testy. Kolejność:
 
@@ -49,7 +49,9 @@ git rev-parse "v1.0.1^{commit}"
 git push origin v1.0.1
 ```
 
-## 5. Opis wydania — materiał do Release/Issue
+## 5. Opis wydania
+
+Opis wydania został opublikowany dla tagu `v1.0.0`: <https://github.com/kollekka/Marabuty/releases/tag/v1.0.0>.
 
 Zakres działający: CLI i API zwracają prognozę ceny ofertowej w PLN, przedział niepewności i etykietę oferty; formularz React obsługuje ten sam kontrakt; testy i CI są zielone.
 
@@ -74,5 +76,7 @@ Zadania po dyskusji: utworzyć po próbie prezentacji, z osobą odpowiedzialną 
 | Naprawy blokujące | nie wykryto | sekcja 2 |
 | README jako punkt wejścia | wykonane | `README.md` |
 | Sprawdzenie wkładu | wykonane | sekcja 3 |
-| Tag prezentowanej wersji | istnieje `v1.0.0` | Issue odbioru |
-| Opis wydania | materiał gotowy | sekcja 5 |
+| Tag prezentowanej wersji | istnieje `v1.0.0`; nieprzesuwany | Issue #23 |
+| Opis wydania | opublikowany | [Release v1.0.0](https://github.com/kollekka/Marabuty/releases/tag/v1.0.0) |
+| Poprawka BOM | PR #24, oczekuje na scalenie | [PR #24](https://github.com/kollekka/Marabuty/pull/24) |
+| Odbiór wersji | Issue #23 zamknięte | [Issue #23](https://github.com/kollekka/Marabuty/issues/23) |
