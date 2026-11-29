@@ -13,7 +13,7 @@
 | Kryterium praktyczne | R6: MAE i RMSE niższe, R² wyższe niż baseline na tym samym teście oraz MAPE ≤ 15%; przy 25 rekordach wynik jest orientacyjny. |
 | Warunki porównania | Ten sam podział 80/20 (20/5), ziarno 42; baseline i model uczone wyłącznie na train; metryki na teście; test nie służy do strojenia. |
 | Próba wrażliwości | Powtórzenie dla podziału 70/30 (17/8), ziarno 42; ocena, czy ranking metod i R6 się utrzymują. |
-| Odtworzenie | Wykonane 2026-11-02 na commitcie `docs: README Lab 4`; wyniki identyczne z plikami Osoby B; szczegóły i wnioski w sekcji Odtworzenie. |
+| Odtworzenie | Wykonane 2026-11-02 na commitcie `docs: README Lab 4`; wyniki identyczne z plikami Kacpra Stopy; szczegóły i wnioski w sekcji Odtworzenie. |
 
 ## Pytanie i wymaganie
 
@@ -54,7 +54,7 @@ Nie stroimy modelu ani baseline na teście. Jeśli w przyszłości pojawi się s
 
 ## Weryfikacja ręczna
 
-Wartości oczekiwane policzono niezależnie od kodu i wyników Osoby B. Obliczenia wykonano w osobnym `git worktree` na commicie `bfbb9b6`, który zawiera kontrakt i `data/processed/sample-clean.csv`, ale nie zawiera jeszcze `results/lab4/`. Katalog roboczy nie miał dostępu do plików wynikowych. Użyto Pythona 3.9.13, pandas 2.3.3 i scikit-learn 1.6.1.
+Wartości oczekiwane policzono niezależnie od kodu i wyników Kacpra Stopy. Obliczenia wykonano w osobnym `git worktree` na commicie `bfbb9b6`, który zawiera kontrakt i `data/processed/sample-clean.csv`, ale nie zawiera jeszcze `results/lab4/`. Katalog roboczy nie miał dostępu do plików wynikowych. Użyto Pythona 3.9.13, pandas 2.3.3 i scikit-learn 1.6.1.
 
 Podział jest zgodny z kontraktem: `train_test_split(test_size=0.2, random_state=42)` daje 20 wierszy train i 5 wierszy test o indeksach 8, 16, 0, 23 i 11.
 
@@ -203,7 +203,7 @@ AI nie było źródłem danych ani wyników. Nie tworzono nowych publikacji ani 
 
 ## Odtworzenie
 
-A4 wykonano 2026-11-02 na commitcie `docs: README Lab 4`. Użyto `.venv` z Pythonem 3.13.5, pandas 3.1.0 i scikit-learn 1.9.1. Uruchomiono dokładnie polecenia z README Osoby B:
+A4 wykonano 2026-11-02 na commitcie `docs: README Lab 4`. Użyto `.venv` z Pythonem 3.13.5, pandas 3.1.0 i scikit-learn 1.9.1. Uruchomiono dokładnie polecenia z README Kacpra Stopy:
 
 ```powershell
 python scripts/compare_methods.py data/processed/sample-clean.csv --output-dir results/lab4 --test-size 0.2 --seed 42 --allow-overwrite

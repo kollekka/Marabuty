@@ -1,6 +1,6 @@
 # Realizacja MVP (Lab 6)
 
-Dokument zbiera kontrakt zespołu i wyniki realizacji. Sekcje 1 i 4 oraz podsekcję odtworzenia w sekcji 3 opracował `kollekka` (dane, walidacja, konfiguracja). Sekcje 2–3 uzupełnia `Hjartlos` (interfejs, integracja), a sekcję 5 `MrKabas` (metoda i ocena usprawnienia).
+Dokument zbiera kontrakt zespołu i wyniki realizacji. Sekcje 1 i 4 oraz podsekcję odtworzenia w sekcji 3 opracował `kollekka` (Adrian Świeca; dane, walidacja, konfiguracja). Sekcje 2–3 uzupełnił `Hjartlos` (Bartłomiej Taper; interfejs, integracja), a sekcję 5 `MrKabas` (Kacper Stopa; metoda i ocena usprawnienia).
 
 ## 1. Zakres i powiązana dokumentacja
 
@@ -14,9 +14,9 @@ Powiązane dokumenty: [problem i wymagania](problem.md), [dane](data.md), [słow
 
 | Osoba | Moduł | Pliki | Odpowiedzialność |
 |---|---|---|---|
-| A | dane i walidacja | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py` | Wczytanie i walidacja przetworzonego CSV, przygotowanie danych, kontrole jakości, konfiguracja zależności. |
-| B | metoda i ocena | `scripts/compare_methods.py`, `scripts/train_model.py`, `app/interval.py` | Ridge na `log1p(price_pln)`, kalibrator przedziału, metryki i trening artefaktu. |
-| C | interfejs i integracja | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `README.md` | `POST /predict`, walidacja żądania, mapowanie błędów, wczytanie artefaktu i dokumentacja uruchomienia. |
+| Adrian Świeca | dane i walidacja | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py` | Wczytanie i walidacja przetworzonego CSV, przygotowanie danych, kontrole jakości, konfiguracja zależności. |
+| Kacper Stopa | metoda i ocena | `scripts/compare_methods.py`, `scripts/train_model.py`, `src/method.py`, `app/interval.py` | Ridge na `log1p(price_pln)`, metoda `forecast`, kalibrator przedziału, metryki i trening artefaktu. |
+| Bartłomiej Taper | interfejs i integracja | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `frontend/`, `README.md` | `POST /predict`, CLI eksportu, formularz React, walidacja żądania, mapowanie błędów, wczytanie artefaktu i dokumentacja uruchomienia. |
 
 ### Funkcje i sygnatury
 
@@ -28,6 +28,7 @@ Powiązane dokumenty: [problem i wymagania](problem.md), [dane](data.md), [słow
 | Przedział | `IntervalCalibrator.predict_interval(point_prediction_pln: float, feature_frame: pandas.DataFrame) -> tuple[float, float]` | Granice w PLN, dodatnie, zawierają prognozę punktową. |
 | Wczytanie artefaktu | `PredictionRuntime.from_files(model_dir: Path) -> PredictionRuntime` | Weryfikuje `models/price-ridge.joblib` i `models/manifest.json`; brak zgodności oznacza `503`. |
 | Aplikacja | `create_app(model_dir: Path \| None = None) -> FastAPI` | `MODEL_DIR` lub `models/`; runtime wczytywany przy pierwszym żądaniu. |
+| Eksport CLI | `run(input_path: Path, output_path: Path, *, model_dir: Path, force: bool = False, runtime_factory=None) -> dict[str, object]` | Czyta JSON żądania, wywołuje runtime, zapisuje JSON z inputem, wynikiem, jednostką i wersjami; istniejący plik wymaga `--force`. |
 
 Kolejność cech jest częścią kontraktu i musi być równa `MODEL_FEATURES` z `app/runtime.py`: `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `new_used`, `region`.
 
@@ -76,22 +77,82 @@ Zależności są w `requirements.txt`, a testowe w `requirements-dev.txt`. Zmien
 
 ### Gałęzie
 
-- `feature/data-validation` — A: dane, walidacja, konfiguracja.
-- `feature/method` — B: metoda, kalibrator i trening.
-- `feature/interface` — C: interfejs, eksport i README.
+- `feature/data-validation` — Adrian Świeca: dane, walidacja, konfiguracja.
+- `feature/method` — Kacper Stopa: metoda, kalibrator i trening.
+- `feature/interface` — Bartłomiej Taper: interfejs, eksport i README.
 - `feature/model-integration` — integracja artefaktu z `POST /predict` (#2).
 
 ## 2. Uruchomienie i integracja
 
-[Do uzupełnienia przez osobę C — polecenie, wejście, wyjście, sprawdzona wersja, osoba weryfikująca.]
+### Główny przepływ
+
+Główny interfejs to `POST /predict` w FastAPI oraz formularz React w
+`frontend/`. Ten sam kontrakt wejścia obsługuje CLI `src/main.py`, który
+zapisuje wynik do pliku JSON.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --port 8000
+```
+
+W drugim terminalu:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+CLI bez serwera HTTP:
+
+```powershell
+python -m src.main --input data/test/forecast-request.json `
+  --output results/lab6/forecast.json
+```
+
+### Wejście
+
+JSON z polami `make`, `model`, `year`, `mileage_km`, opcjonalnie
+`engine_cc`, `engine_power_km`, `fuel_type`, `gearbox`, `transmission`,
+`body_type`, `region`, oraz wymaganym `asking_price_pln`. Przykład:
+`data/test/forecast-request.json`.
+
+### Wyjście
+
+- API: HTTP 200 i JSON z `estimated_price_pln`, `prediction_interval_pln`,
+  `asking_price_pln`, `comparison`, `currency="PLN"`, `method`,
+  `model_version`, `data_version`.
+- CLI: plik JSON z `input`, `result` oraz `generated_at`; `result` ma ten sam
+  kontrakt co odpowiedź API.
+- Błąd: czytelny komunikat i kod wyjścia różny od zera; CLI nie tworzy pliku
+  wyniku, a API nie zwraca ceny `0`.
+
+### Weryfikacja
+
+Sprawdzona wersja: commit `daafb0d`, po scaleniu `src/method.py`
+i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| `python -m pytest -q` | 79 passed |
+| `python -m src.main --input data/test/forecast-request.json --output <temp>` | kod 0, prognoza ok. 70 112,82 PLN, przedział ok. 53 302,70–86 922,94 PLN, `around_estimate` |
+| `npm test` w `frontend/` | 10 passed |
+| `npm run build` w `frontend/` | kod 0 |
+| `POST /predict` dla próbki z sekcji 1 | HTTP 200, dodatnia prognoza i przedział |
 
 ## 3. Podział prac i odtworzenie
 
-[Do uzupełnienia przez osobę C — lista zadań z linkami do Issues/PR i rezultat każdej osoby.]
+### 3.1. Zadania i rezultaty
 
-### 3.1. Odtworzenie według README (weryfikacja A)
+| Osoba | Zakres | Issues / PR | Rezultat |
+|---|---|---|---|
+| Adrian Świeca | dane, walidacja, konfiguracja | [#6](https://github.com/kollekka/Marabuty/issues/6), [#9](https://github.com/kollekka/Marabuty/issues/9), [#13](https://github.com/kollekka/Marabuty/issues/13), [PR #14](https://github.com/kollekka/Marabuty/pull/14) | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py`, `requirements.txt`, `.env.example`, `.gitignore`; sekcje 1 i 4 oraz odtworzenie 3.2 |
+| Kacper Stopa | metoda, kalibrator, ocena | [#1](https://github.com/kollekka/Marabuty/issues/1), [#4](https://github.com/kollekka/Marabuty/issues/4), [#5](https://github.com/kollekka/Marabuty/issues/5), [#8](https://github.com/kollekka/Marabuty/issues/8), [#11](https://github.com/kollekka/Marabuty/issues/11), [PR #16](https://github.com/kollekka/Marabuty/pull/16) | `src/method.py`, `tests/test_method.py`, `scripts/train_model.py`, `app/interval.py`, `scripts/feature_importance.py`, `scripts/validate_files.py`; sekcja 5 |
+| Bartłomiej Taper | interfejs, eksport, integracja, README | [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit `f5a1967`, commit `daafb0d` | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `tests/test_main.py`, `frontend/`, `scripts/validate_training_data.py`, `tests/test_training_validation.py`, README, sekcje 2–3 |
 
-Odtworzenie wykonano 2026-11-29 przez osobę A (nie autora integracji) w czystym katalogu `%TEMP%\baramuty-repro`, do którego skopiowano pliki repozytorium bez `.git`, `.venv`, `__pycache__`, `.pytest_cache` i bez dużych plików `full-2026-11-01.csv`. Użyto Pythona 3.13.5 i nowego środowiska `.venv`.
+### 3.2. Odtworzenie według README (weryfikacja Adriana Świecy)
+
+Odtworzenie wykonano 2026-11-29 przez Adriana Świecę (nie autora integracji) w czystym katalogu `%TEMP%\baramuty-repro`, do którego skopiowano pliki repozytorium bez `.git`, `.venv`, `__pycache__`, `.pytest_cache` i bez dużych plików `full-2026-11-01.csv`. Użyto Pythona 3.13.5 i nowego środowiska `.venv`.
 
 | Krok z README | Oczekiwany wynik | Otrzymany wynik |
 |---|---|---|
@@ -102,6 +163,29 @@ Odtworzenie wykonano 2026-11-29 przez osobę A (nie autora integracji) w czystym
 | `POST /predict` z próbką z sekcji 1 | HTTP 200, prognoza dodatnia, przedział, etykieta | `estimated_price_pln=70 726,95`, przedział `53 916,84–87 537,07`, `around_estimate` |
 
 Brakujące lub niejasne kroki: README nie mówił wprost, że pełny plik do treningu jest lokalny i trzeba go najpierw odtworzyć; uzupełniono to w sekcji „Lab 6” README i w [przetwarzaniu](processing.md). Polecenie API zakłada domyślny katalog `models/`; alternatywę `MODEL_DIR` opisuje `.env.example`. Poza tym kroki z README wystarczyły do uruchomienia testów i API bez ręcznych poprawek.
+
+### 3.3. Przegląd PR od Kacpra Stopy
+
+Sprawdzono moduł `src/method.py` i testy `tests/test_method.py` z commita
+`b2396be` ([PR #16](https://github.com/kollekka/Marabuty/pull/16)):
+
+- **Zgodność z kontraktem:** `forecast(history, vehicle) -> float` przyjmuje
+  historię bez bieżącego wiersza i zwraca cenę w PLN; test ręcznego wyniku
+  Lab 4 oczekuje `10 932,13 PLN`, a nie wartości wyliczonej z implementacji.
+- **Obsługa błędów:** brak historii, zbyt krótka historia, puste wejście,
+  tekst zamiast liczby, wartość ujemna i niepoprawne cechy kończą się
+  `ValueError`; nie ma zastępczego zera.
+- **Wyciek informacji:** `price_pln` z `vehicle` jest ignorowany, a pipeline
+  dopasowuje się wyłącznie na `history`; test `test_forecast_does_not_use_target_from_vehicle`
+  potwierdza brak wpływu ceny z pojazdu.
+- **Higiena zmiany:** brak sekretów, plików tymczasowych i nowych zależności
+  poza już zadeklarowanymi; testy przechodzą.
+- **Uwaga niewymagająca blokady:** `forecast` trenuje pipeline przy każdym
+  wywołaniu. Dla pojedynczej wyceny w MVP jest to poprawne i zgodne z zakresem,
+  ale droższe niż użycie gotowego artefaktu z `models/`; ewentualna
+  optymalizacja nie zmienia kryteriów odbioru.
+
+Wniosek: PR spełnia kryteria odbioru; brak uwag krytycznych.
 
 ## 4. Znane ograniczenia i otwarte zadania
 
