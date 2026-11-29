@@ -111,16 +111,65 @@ Statusy pochodzą z [testów](tests.md). „Spełnione w prototypie” nie oznac
 
 ## 8. Wkład zespołu i źródła
 
-[Do uzupełnienia w A3.]
-
 ### 8.1. Osoba A — dane, walidacja, konfiguracja, raport i audyt
 
-[Do uzupełnienia w A3.]
+Rezultat: warstwa danych i walidacji oraz integracja artefaktu z API.
+
+- `src/data_loader.py` i `tests/test_data_loader.py`: ładowanie i walidacja przetworzonego CSV (brak pliku/kolumny, typy, `NaN`, zakresy, `id`, daty) bez imputacji; 12 testów. [PR #14](https://github.com/kollekka/Marabuty/pull/14).
+- Pełny przetworzony zbiór i wersjonowanie migawki: 228 318 rekordów, 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D…9ED55`; opis w [przetwarzaniu](processing.md). [#6](https://github.com/kollekka/Marabuty/issues/6).
+- Integracja `POST /predict` z artefaktem `ridge-used-v1` i kalibratorem: manifest, `app/interval.py`, `scripts/train_model.py`, testy integracyjne. [#2](https://github.com/kollekka/Marabuty/issues/2).
+- Przegląd spójności UC-01 i kontraktu (F1–F6) oraz uzupełnienie słownika danych. [#9](https://github.com/kollekka/Marabuty/issues/9).
+- Lab 7: plan T-01–T-06, `tests/test_calculation.py`, kontrola mutacyjna i regresyjna, sprawdzenie dokumentacji, statusy R1/R3/R5. [PR #21](https://github.com/kollekka/Marabuty/pull/21).
+- Lab 8: raport końcowy, audyt gotowości, sprawdzenie linków i dostępności; ten dokument.
 
 ### 8.2. Osoba B — metoda, ocena, demonstracja i odbiór wersji
 
-[Do uzupełnienia w A3.]
+Rezultat: metoda Ridge, kalibrator przedziału, ocena jakości i test integracyjny.
+
+- Metoda `src/method.py` z ręcznym wynikiem `10 932,13 PLN` i testami. [PR #16](https://github.com/kollekka/Marabuty/pull/16), [#1](https://github.com/kollekka/Marabuty/issues/1).
+- Kalibrator przedziału split conformal i walidacja R2. [#4](https://github.com/kollekka/Marabuty/issues/4), [przedział](interval.md).
+- Metadane świeżości i unikalne katalogi uruchomień (#8), ranking cech dla trzech metod (#5), walidacja manifestu i plików wynikowych (#11); [PR #17](https://github.com/kollekka/Marabuty/pull/17).
+- Lab 7: `tests/test_integration.py` (T-07–T-09), `scripts/compare_lab4_quality.py`, `results/lab7/analytical-observations.csv`, `results/lab7/quality-summary.json`, ocena sekcji 4 i statusy R2/R4/R6; [PR #19](https://github.com/kollekka/Marabuty/pull/19).
+- Lab 8: scenariusz demonstracji, slajdy, próba z pomiarem czasu, eksport PDF i odbiór wersji `v1.0.0` — wynik w [prezentacji](presentation.md) i w opisie wydania/Issue (po zamrożeniu treści).
 
 ### 8.3. Osoba C — interfejs, integracja, automatyzacja, wydanie i wkład
 
-[Do uzupełnienia w A3.]
+Rezultat: interfejs API/CLI, formularz React, walidacja treningowa, automatyzacja i przygotowanie wydania.
+
+- Interfejs CLI i eksport wyniku: `src/main.py`, `tests/test_main.py`, wynik z jednostką, parametrami i wersjami, ochrona przed nadpisaniem; commit [`daafb0d`](https://github.com/kollekka/Marabuty/commit/daafb0d).
+- Formularz React i walidator danych treningowych (`frontend/`, `scripts/validate_training_data.py`); [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit [`f5a1967`](https://github.com/kollekka/Marabuty/commit/f5a1967).
+- CI i pomiar: `.github/workflows/check.yml`, `scripts/benchmark.py`, `results/lab7/timing.csv`, stabilizacja SHA256 próbki w `.gitattributes`; commity [`e9c54ae`](https://github.com/kollekka/Marabuty/commit/e9c54ae), [`5b864e9`](https://github.com/kollekka/Marabuty/commit/5b864e9), [`fa07b33`](https://github.com/kollekka/Marabuty/commit/fa07b33).
+- Dokumentacja użytkowa i przegląd: `docs/user-guide.md`, README, `docs/tests.md` sekcja 3; commit [`4e9b136`](https://github.com/kollekka/Marabuty/commit/4e9b136), [`af360cb`](https://github.com/kollekka/Marabuty/commit/af360cb).
+- Lab 8: README jako punkt wejścia, kontrola gotowości, tag `v1.0.0`, release i Issues po dyskusji — zadania C5/C6, wykonywane po zamrożeniu treści.
+
+Liczba commitów w `git shortlog` nie jest miarą wkładu: część pracy została scalona przez PR z wieloma commitami, a część powstała w parach (np. przeglądy A/B). Dlatego powyżej podano rezultaty i linki do PR/commitów, a nie ranking commitów.
+
+### 8.4. Audyt gotowości Lab 1–8
+
+Stan na 2026-11-29, przed utworzeniem taga `v1.0.0`.
+
+| Etap | Co sprawdzono | Dowód / miejsce | Braki i wpływ |
+|---|---|---|---|
+| Lab 1 — problem | użytkownik, decyzja, wymagania R1–R6 | [problem](problem.md) | Brak ilościowego badania użytkowników; ogranicza ocenę użyteczności, nie działanie MVP. |
+| Lab 2 — dane | źródło, licencja, braki, sample | [dane](data.md), [słownik](data-dictionary.md) | Brak cen transakcyjnych i drugiej migawki; ogranicza ocenę aktualności i jakości rynkowej. |
+| Lab 3 — przetwarzanie | czyszczenie, kontrole, powtarzalność | [przetwarzanie](processing.md), `scripts/prepare_data.py`, `scripts/quality_checks.py` | Pełny CSV lokalny, nie w repo; odtworzenie wymaga źródłowego eksportu. |
+| Lab 4 — eksperyment | baseline vs Ridge, metryki, ręczny rachunek | [eksperyment](experiment.md), `results/lab4/` | Próbka 25 rekordów, MAPE > 15%; wynik orientacyjny. |
+| Lab 5 — architektura | UC-01, model danych, ADR, diagramy | [architektura](architecture.md), [model danych](data-model.md), [ADR-001](decisions/001-storage.md) | Brak historii wycen (świadome MVP). |
+| Lab 6 — MVP | dane → model → API/CLI, artefakt, README | [implementacja](implementation.md), `models/`, `results/lab6/`, [README](../README.md) | Brak testów użyteczności; formularz React nie był oceniany przez A. |
+| Lab 7 — testy | T-01–T-12, jakość, pomiar, CI | [testy](tests.md), `tests/`, `results/lab7/`, `.github/workflows/check.yml` | Otwarta luka BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)); R6 niespełnione. |
+| Lab 8 — prezentacja | raport, scenariusz, slajdy, tag, odbiór | ten raport, [prezentacja](presentation.md), `presentation/`, tag `v1.0.0` | `slides.pdf`, tag i release powstają po zamrożeniu (B4, C5, B5, C6); do tego czasu brak dowodu wydania. |
+
+### 8.5. Źródła
+
+| Źródło | Autor / instytucja | Tytuł / adres | Data dostępu |
+|---|---|---|---|
+| Dane główne | Otomoto.pl (Grupa OLX); eksport: Kacper Stopa, `MrKabas/Otomoto-Scraper` (MIT) | Publiczne ogłoszenia Otomoto, `data/full-2026-11-01.csv`; <https://www.otomoto.pl/>, <https://github.com/MrKabas/Otomoto-Scraper> | eksport 2026-11-01, uzupełnienie 2026-11-02 |
+| Dane alternatywne | Bartosz Pieniak / Kaggle | „Poland cars for sale dataset”, <https://www.kaggle.com/datasets/bartoszpieniak/poland-cars-for-sale-dataset> | 2026-11-02 (Lab 2) |
+| Literatura — regresja | James, Witten, Hastie, Tibshirani | *An Introduction to Statistical Learning*, 2nd ed., 2021, rozdz. 3; <https://www.statlearning.com/> | 2026-11-02 (Lab 4) |
+| Literatura — wycena aut | Bukvić, Pašagić Škrinjar, Fratrović, Abramović | *Price Prediction and Classification of Used-Vehicles Using Supervised Machine Learning*, *Sustainability* 14(24), 17034, 2022; <https://doi.org/10.3390/su142417034> | 2026-11-02 (Lab 4) |
+
+### 8.6. Użycie AI
+
+Asystent AI (opencode) był używany do redakcji i porządkowania dokumentacji, propozycji list kontrolnych, testów i przeglądu spójności. AI nie było źródłem danych ani wyników: wszystkie liczby w raporcie pochodzą z plików `results/`, `models/manifest.json` i logów testów, a parametry eksperymentu nie były zmieniane po zobaczeniu wyników. AI nie generowało danych, nie tworzyło bibliografii od zera i nie publikowało sekretów. Użycie AI w Lab 4 i Lab 7 opisują [eksperyment](experiment.md) i [testy](tests.md).
+
+Sprawdzenie spójności: porównano wartości w rozdziale 5 z `results/lab4/comparison.csv`, `results/lab6/training-metrics.json` i `docs/tests.md`; nie znaleziono sprzeczności. Status R6 pozostaje „niespełnione”, mimo że MAE, RMSE i R² są lepsze od baseline, bo próg MAPE nie jest osiągnięty.
