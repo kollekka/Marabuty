@@ -25,7 +25,25 @@ Wymagania R1–R6 pochodzą z [problemu](problem.md), a kontrakt funkcji i artef
 
 ## 2. Plan przypadków i dziennik uruchomień (A)
 
-[Do uzupełnienia w A1.]
+### Plan przypadków T-01–T-06
+
+Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem testów. Nie są kopią wyniku działania funkcji i nie zmienia się ich po zobaczeniu wyniku.
+
+| ID | Wymaganie / przypadek | Wejście | Oczekiwany wynik | Podstawa oczekiwania |
+|---|---|---|---|---|
+| T-01 | R1 — poprawny wynik dla znanej próbki | `history` = 20 wierszy train z podziału 80/20 (`random_state=42`), `vehicle` = wiersz `row_index=8` z testu (`Peugeot 2008`, 2013, 140 315 km) | Skończona cena dodatnia w PLN, `10 932,13 PLN` z tolerancją 0,01 PLN | Ręczny rachunek Ridge w `docs/experiment.md`, sekcja „Weryfikacja ręczna”: `expm1(9,2995532916) = 10 932,13 PLN` |
+| T-02 | R5 — granica minimalnej historii | `history` = 19 wierszy, `min_rows=20` | `ValueError` z komunikatem zawierającym „Za krótka historia”; żadna cena nie jest zwracana | Kontrakt `MIN_HISTORY_ROWS = 20` w `src/method.py` i zasada „brak danych to błąd, nie zero” z `docs/architecture.md` |
+| T-03 | R5 — pusta historia | `history` = 0 wierszy | `ValueError` z komunikatem zawierającym „Historia jest pusta”; brak ceny zastępczej | `docs/architecture.md` — brak danych kończy żądanie błędem, nie pozorną prognozą `0` |
+| T-04 | R5 — tekst zamiast liczby w pojeździe | `vehicle["year"] = "abc"` | `ValueError` z komunikatem „Pole 'year' musi być liczbą” | Kontrakt wejścia `year: integer` w `docs/architecture.md` i `docs/implementation.md` |
+| T-05 | R5 — wartość poza zakresem | `vehicle["year"] = 1949` | `ValueError` z komunikatem o zakresie `1950-2027` | Zakres `year` 1950–2027 w `docs/architecture.md` |
+| T-06 | R1/R5 — ochrona istniejącego wyniku CLI | Istniejący plik wyjściowy `forecast.json` i poprawne wejście, bez `--force` | Kod wyjścia 1, plik wynikowy pozostaje bez zmian, nie powstaje nowy wynik | README i `docs/implementation.md`: CLI nie nadpisuje wyniku bez `--force`; błąd nie tworzy pliku |
+
+### Dziennik uruchomień
+
+| Data | Commit | Środowisko | ID | Wynik | Czas | Dowód |
+|---|---|---|---|---|---|---|
+| 2026-11-29 | `b0a6fb0` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-01–T-06 | PASS | do uzupełnienia po A2 | `results/lab7/pytest-01.xml`, log `data/test/lab7-tests.log` |
+
 
 ## 3. Pomiar niefunkcjonalny (C)
 
