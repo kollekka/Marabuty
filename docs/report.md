@@ -44,7 +44,54 @@ Architektura: formularz React wysyła JSON do FastAPI `POST /predict`, walidator
 
 ## 5. Wyniki i ocena
 
-[Do uzupełnienia w A2.]
+### 5.1. Jakość względem baseline (Lab 4, próbka 25 rekordów)
+
+Dane: `data/processed/sample-clean.csv`, 25 rekordów, migawka `otomoto-2026-11-01`, ceny ofertowe w PLN, `Ridge(alpha=1.0)` na `log1p(price_pln)`, ziarno 42. Metryki na teście:
+
+| Podział | Metoda | n train / test | MAE [PLN] | RMSE [PLN] | R² | MAPE [%] |
+|---|---|---:|---:|---:|---:|---:|
+| 80/20 | baseline (mediana marki i modelu) | 20 / 5 | 185 699,90 | 350 138,20 | −0,2127 | 149,84 |
+| 80/20 | Ridge | 20 / 5 | 39 530,62 | 65 989,83 | 0,9569 | 33,35 |
+| 70/30 | baseline | 17 / 8 | 135 692,44 | 280 966,13 | −0,1587 | 137,49 |
+| 70/30 | Ridge | 17 / 8 | 20 386,01 | 30 384,92 | 0,9864 | 25,84 |
+
+Ridge ma niższe MAE i RMSE oraz wyższe R² niż baseline w obu podziałach, ale MAPE 33,35% i 25,84% przekracza próg ok. 15%, więc **R6 jest niespełnione w zakresie MAPE**. Tolerancja odtworzenia Lab 7 wynosi 0,01 PLN; zmierzona różnica prognoz i metryk nie przekroczyła 0,0050 PLN. Źródła: [results/lab4/comparison.csv](../results/lab4/comparison.csv), [results/lab4/sensitivity/comparison.csv](../results/lab4/sensitivity/comparison.csv), [eksperyment](experiment.md), [testy](tests.md).
+
+### 5.2. Model produkcyjny i przedział (pełny zbiór)
+
+Model `ridge-used-v1`, dane `otomoto-2026-11-01`, 203 698 rekordów `Używane`, podział 142 588 / 30 555 / 30 555 (train/kalibracja/test). Na teście 30 555 wierszy: MAE 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426, MAPE 24,32%; pokrycie empiryczne przedziału 0,802 przy nominalnym 0,8, średnia szerokość 33 046,71 PLN. Pełny zbiór jest innym zbiorem testowym niż próbka 25 rekordów, więc metryk nie należy porównywać wprost. Źródła: [models/manifest.json](../models/manifest.json), [results/lab6/training-metrics.json](../results/lab6/training-metrics.json), [przedział](interval.md).
+
+### 5.3. Testy, walidacja i wydajność
+
+- `python -m pytest -q` na wersji raportu: **89 passed**, 23,27 s.
+- Kontrola jakości próbki: 10 PASS, 0 FAIL; loader: `PASS`, 25 rekordów i 81 kolumn.
+- T-01: prognoza `10 932,13 PLN` dla ręcznego rachunku Lab 4.
+- CLI: poprawna próbka daje `70 112,82 PLN`, przedział `53 302,70–86 922,94 PLN`, `around_estimate`; błędne wejście daje kod 1 bez pliku.
+- T-10: mediana czasu CLI **1,501 s** (5 powtórzeń, Windows 11, Python 3.9.13), limit 2,0 s — PASS. To pomiar jednej maszyny, nie gwarancja produkcyjna.
+- Kontrola mutacyjna T-01/T-02: przesunięcie granicy minimalnej historii zostało wykryte, zmiana cofnięta.
+
+Źródła: [testy](tests.md), [results/lab7/pytest.xml](../results/lab7/pytest.xml), [results/lab7/timing.csv](../results/lab7/timing.csv), [log odtworzenia CLI](../data/test/lab7-repro-cli.log).
+
+### 5.4. Statusy wymagań
+
+| Wymaganie | Kryterium | Dowód | Status i zakres |
+|---|---|---|---|
+| R1 | Szybka orientacyjna cena w PLN | T-01, T-10, CLI | **spełnione** — poprawność i dodatni wynik; mediana 1,501 s na jednej maszynie |
+| R2 | Prognoza z dolną i górną granicą przedziału | API/CLI/formularz, manifest, `results/lab6` | **spełnione w prototypie** — pokrycie 0,802; wymaga walidacji na nowych migawkach i skrajnych autach |
+| R3 | Etykieta `below/around/above` | `tests/test_api.py`, `tests/test_main.py` | **spełnione** — logika API/CLI; formularz React nie był testowany przez A |
+| R4 | Ranking cech i wykres dla trzech metod | [feature-importance](feature-importance.md), `results/feature-importance/` | **spełnione w raporcie** — ranking i wykres; brak widoku w React; wynik zależny od modelu, nie przyczynowy |
+| R5 | Czytelne błędy i brak ceny 0 | `tests/test_calculation.py`, `tests/test_api.py`, `tests/test_main.py`, `tests/test_training_validation.py` | **spełnione dla udokumentowanych błędów** — otwarta luka JSON z BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)) |
+| R6 | Lepsze MAE/RMSE/R² niż baseline i MAPE ≤ ok. 15% | `results/lab4/`, `results/lab7/analytical-observations.csv` | **niespełnione** — MAE/RMSE/R² lepsze, MAPE 33,35% (80/20), 25,84% (70/30), 24,32% (pełny zbiór) |
+
+Statusy pochodzą z [testów](tests.md). „Spełnione w prototypie” nie oznacza potwierdzenia użyteczności w organizacji ani jakości rynkowej; takich badań nie wykonano.
+
+### 5.5. Trzy najważniejsze stwierdzenia
+
+| Stwierdzenie | Co je potwierdza | Czego nie wolno wywnioskować |
+|---|---|---|
+| Ridge poprawia MAE, RMSE i R² względem baseline na próbce Lab 4, ale nie osiąga MAPE ≤ 15%. | Tabele 80/20 i 70/30, pliki `results/lab4/`; R6 w [testach](tests.md) | Nie wolno twierdzić, że model jest wystarczająco dokładny dla użytkownika ani że próg 15% zostanie osiągnięty na rynku; próbka ma 25 rekordów i 5–8 obserwacji testowych. |
+| Aplikacja realizuje UC-01 end-to-end: poprawny JSON daje prognozę, przedział i etykietę, a błąd daje kod ≠ 0 bez ceny 0. | 89 testów, T-01, T-07–T-09, T-10, log CLI | Nie wolno twierdzić, że interfejs jest gotowy produkcyjnie: brak testów użyteczności, formularz React nie był oceniany przez A, a wejście z BOM jest nieobsłużone (#20). |
+| Wynik jest identyfikowalny przez `model_version`, `data_version` i SHA256 danych, a prezentowana wersja ma tag `v1.0.0`. | `models/manifest.json`, [przetwarzanie](processing.md), [testy](tests.md), tag/release | Nie wolno twierdzić, że dane są aktualne poza migawką 2026-11-01 ani że dostępne są ceny transakcyjne lub historia zmian cen. |
 
 ## 6. Użycie i odtworzenie
 
@@ -52,7 +99,15 @@ Architektura: formularz React wysyła JSON do FastAPI `POST /predict`, walidator
 
 ## 7. Ograniczenia i rozwój
 
-[Do uzupełnienia w A2.]
+- Jedna migawka z 2026-11-01 i ceny ofertowe, nie transakcyjne; brak historii cen i drugiej migawki uniemożliwia ocenę zmian w czasie.
+- Próbka Lab 4 ma 25 rekordów i 5–8 obserwacji testowych; pojedynczy błąd mocno zmienia metryki. Pełny zbiór jest inny i nie zastępuje backtestu czasowego.
+- MAPE 24,32–33,35% przekracza próg R6; brak potwierdzenia, że próg 15% jest osiągalny na tym rynku i tych cechach.
+- Przedział split conformal jest wstępny; pokrycie 0,802 dotyczy jednego testu i nie gwarantuje pokrycia na skrajnych autach, nowych markach i przyszłych migawkach.
+- Ranking cech jest zależny od modelu i jednego uruchomienia; nie jest wnioskiem przyczynowym. Formularz React nie pokazuje rankingu.
+- Brak cen transakcyjnych, historii wycen i kont użytkowników; zapis wyników jest poza MVP (ADR-001).
+- Pełny przetworzony CSV jest lokalny (ok. 90 MB) i nie jest wersjonowany; odtworzenie wymaga źródłowego eksportu.
+- CLI nie czyta JSON z BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)).
+- Kierunki rozwoju: nowe migawki i podział czasowy, walidacja przedziału na nowych danych, obniżenie MAPE, widok rankingu w React, obsługa BOM, testy użyteczności z użytkownikami, ewentualne ceny transakcyjne po pozyskaniu wiarygodnego źródła.
 
 ## 8. Wkład zespołu i źródła
 
