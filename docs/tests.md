@@ -1,6 +1,6 @@
 # Testowanie i ocena rezultatów (Lab 7)
 
-Dokument zbiera kontrakt testów, plan przypadków, dziennik uruchomień, pomiar niefunkcjonalny, ocenę wyników i statusy wymagań. Sekcje 1–2 oraz 6–7 prowadzi osoba A, sekcję 3 osoba C, a sekcję 4 osoba B. Tabelę statusów wymagań każda osoba uzupełnia tylko dla przypisanych jej wymagań.
+Dokument zbiera kontrakt testów, plan przypadków, dziennik uruchomień, pomiar niefunkcjonalny, ocenę wyników i statusy wymagań. Sekcje 1–2 oraz 6–7 prowadzi `kollekka` (Adrian Świeca), sekcję 3 `Hjartlos` (Bartłomiej Taper), a sekcję 4 `MrKabas` (Kacper Stopa). Tabelę statusów wymagań każda osoba uzupełnia tylko dla przypisanych jej wymagań.
 
 ## 1. Zakres i wersje
 
@@ -8,41 +8,87 @@ Dokument zbiera kontrakt testów, plan przypadków, dziennik uruchomień, pomiar
 
 | Ustalenie | Wartość |
 |---|---|
-| Sprawdzany commit i gałąź bazowa | `b0a6fb0` (`main`), gałąź pracy `feature/lab7-tests` |
+| Sprawdzany commit i gałąź bazowa | `b0a6fb0` (`main`) + `0953556` (szkielet `docs/tests.md`); gałąź bazowa `feature/lab7-tests`, gałąź pracy B `feature/lab7-quality` |
 | Próbka testowa | `data/processed/sample-clean.csv`, 25 rekordów i 81 kolumn, SHA256 `E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B`; pełny zbiór lokalny `data/processed/full-2026-11-01.csv` (228 318 rekordów, `data_version = otomoto-2026-11-01`) |
 | Artefakt modelu | `models/price-ridge.joblib` i `models/manifest.json`, `model_version = ridge-used-v1` |
 | Środowisko | Windows 11 (NT 10.0.26200), Python 3.13.5, pandas 3.1.0, numpy 2.5.4, scikit-learn 1.9.1, fastapi 0.162.2, pydantic 2.14.3, joblib 1.6.0, pytest 9.2.0, matplotlib 3.11.2 |
-| Wymagania i właściciele oceny | R1: A (poprawność i dodatni wynik; czas dodatkowo C), R2: B (pokrycie przedziału), R3: A (reguła etykiety), R4: B (ranking cech), R5: A (walidacja i komunikaty), R6: B (jakość względem Lab 4 i MAPE) |
-| Zakresy ID testów | A: T-01–T-06, B: T-07–T-09, C: T-10–T-12 |
-| Pliki testów | A: `tests/test_calculation.py`, B: `tests/test_integration.py`, C: `scripts/benchmark.py` |
+| Wymagania i właściciele oceny | R1: `kollekka` (poprawność i dodatni wynik; czas dodatkowo `Hjartlos`), R2: `MrKabas` (pokrycie przedziału), R3: `kollekka` (reguła etykiety), R4: `MrKabas` (ranking cech), R5: `kollekka` (walidacja i komunikaty), R6: `MrKabas` (jakość względem Lab 4 i MAPE) |
+| Zakresy ID testów | `kollekka`: T-01–T-06, `MrKabas`: T-07–T-09, `Hjartlos`: T-10–T-12 |
+| Pliki testów | `kollekka`: `tests/test_calculation.py`, `MrKabas`: `tests/test_integration.py`, `Hjartlos`: `scripts/benchmark.py` |
 | Polecenie uruchomienia | `python -m pytest tests -v --junitxml=results/lab7/pytest-01.xml` |
-| Kryterium jakości z Lab 4 | Ridge 80/20: MAE = 39 530,62 PLN, RMSE = 65 989,83 PLN, R² = 0,9569, MAPE = 33,35%; tolerancja różnicy MAE 0,01 PLN dla tej samej próbki i podziału |
+| Kryterium jakości z Lab 4 | Ridge 80/20: MAE = 39 530,62 PLN, RMSE = 65 989,83 PLN, R² = 0,9569, MAPE = 33,35%; Ridge 70/30: MAE = 20 386,01 PLN, RMSE = 30 384,92 PLN, R² = 0,9864, MAPE = 25,84%. Tolerancja różnicy prognozy i metryk: 0,01 PLN dla tej samej próbki i podziału. |
 | Kryterium niefunkcjonalne | Czas pojedynczej wyceny przez CLI (`python -m src.main`) z gotowym artefaktem: mediana ≤ 2,0 s, co najmniej 5 powtórzeń po rozgrzewce; zakres pomiaru bez instalacji i bez treningu modelu |
-| Zależności testowe | `requirements-dev.txt` prowadzi C; A używa już zadeklarowanych pytest, pandas, numpy, scikit-learn, pydantic, fastapi |
+| Zależności testowe | `requirements-dev.txt` prowadzi `Hjartlos`; `kollekka` używa już zadeklarowanych pytest, pandas, numpy, scikit-learn, pydantic, fastapi |
 | Zasady danych | Testy działają na kopiach lub w `tmp_path`; nie modyfikują `data/raw/`, `data/processed/` ani `results/` poza jawnie zapisywanymi dowodami Lab 7. W logach nie ma sekretów, danych osobowych ani prywatnych ścieżek. |
 
 Wymagania R1–R6 pochodzą z [problemu](problem.md), a kontrakt funkcji i artefaktu z [architektury](architecture.md) oraz [eksperymentu](experiment.md).
 
-## 2. Plan przypadków i dziennik uruchomień (A)
+## 2. Plan przypadków i dziennik uruchomień (kollekka)
 
-[Do uzupełnienia w A1.]
+[Do uzupełnienia w A1 przez `kollekka`.]
 
-## 3. Pomiar niefunkcjonalny (C)
+## 3. Pomiar niefunkcjonalny (Hjartlos)
 
-[Do uzupełnienia przez osobę C.]
+[Do uzupełnienia przez `Hjartlos`.]
 
-## 4. Ocena danych, wyników i kodu (B)
+## 4. Ocena danych, wyników i kodu (MrKabas)
 
-[Do uzupełnienia przez osobę B.]
+### 4.1. Zakres i sposób odtworzenia Lab 4
 
-## 5. Statusy wymagań
+Sprawdzono próbkę `data/processed/sample-clean.csv` (25 rekordów, 81 kolumn, SHA256 `E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B`). Odtworzono kontrakt z [eksperymentu](experiment.md): podziały 80/20 (20/5) i 70/30 (17/8), ziarno 42, `Ridge(alpha=1.0)` na `log1p(price_pln)`, metryki MAE, RMSE, R² i MAPE na teście.
 
-[Każda osoba uzupełnia wiersze przypisanych wymagań; A: R1, R3, R5.]
+Pomiar B wykonano na Pythonie 3.10.6, pandas 2.3.3, numpy 2.2.6 i scikit-learn 1.7.2 (pytest 9.2.0). Artefakt `ridge-used-v1` zapisano w scikit-learn 1.9.1, dlatego przy T-07 pojawia się `InconsistentVersionWarning`; prognoza i przedział są zgodne z dokumentacją, a różnice względem Lab 4 mieszczą się w tolerancji. Wynik nie zależy od wersji biblioteki w zakresie większym niż 0,01 PLN na tej próbce.
 
-## 6. Sprawdzenie dokumentacji (A)
+Dla każdego przypadku testowego wywołano rzeczywisty interfejs projektu `src.method.forecast(history, vehicle)`. Historia zawiera wyłącznie wiersze treningowe z tego samego podziału — bieżący wiersz i pozostałe wiersze testowe nie wchodzą do uczenia, a `price_pln` nie jest przekazywana jako cecha pojazdu. Wyniki jednostkowe są w [`results/lab7/analytical-observations.csv`](../results/lab7/analytical-observations.csv), a podsumowanie kontroli w [`results/lab7/quality-summary.json`](../results/lab7/quality-summary.json). Skrypt odtwarzający to [`scripts/compare_lab4_quality.py`](../scripts/compare_lab4_quality.py).
 
-[Do uzupełnienia w A5.]
+Dopasowanie wyników do Lab 4 wykonano po `id`, dacie `created_at` i `row_index`, a nie po pozycji wiersza w pliku. Dla 80/20 dopasowano 5/5 przypadków, a dla 70/30 8/8. Kontrola wykazała 0 braków i 0 duplikatów kluczy `(split, evaluation_date, id)`.
+
+### 4.2. Wynik kontroli jakości danych
+
+| Kontrola | Wynik | Dowód |
+|---|---|---|
+| Kontrole jakości próbki | 10 PASS, 0 FAIL | `python scripts/quality_checks.py data/processed/sample-clean.csv` |
+| Walidacja loadera | `Wynik: PASS`, 25 rekordów i 81 kolumn | `python -m src.data_loader data/processed/sample-clean.csv` |
+| Braki w kolumnach wymaganych przez model | 0 | `results/lab7/quality-summary.json`, pole `missing_values` |
+| Duplikaty `id` w próbce | 0 | `quality_checks.py` i `quality-summary.json` |
+| Duplikaty kluczy w wyniku | 0 | `quality-summary.json`, pole `output_duplicate_keys` |
+| Zakres dat `created_at` | 2026-10-23 – 2026-11-02 | `data/processed/sample-clean.csv` |
+| Prognozy dodatnie i skończone | wszystkie 13 przypadków | `analytical-observations.csv`; `forecast` odrzuca wartości niedodatnie |
+
+### 4.3. Miara z Lab 4 a obecna wersja
+
+Tolerancja dla tej samej próbki, podziału, ziarna i `alpha` wynosi **0,01 PLN** dla prognozy i metryk w PLN oraz 0,0001 dla R² i 0,01 p.p. dla MAPE. Porównanie obejmuje zaokrąglenia zapisane w plikach Lab 4.
+
+| Podział | Metoda | MAE [PLN] Lab 4 | MAE [PLN] Lab 7 | Różnica MAE [PLN] | RMSE [PLN] Lab 4 → Lab 7 | R² Lab 4 → Lab 7 | MAPE [%] Lab 4 → Lab 7 |
+|---|---|---:|---:|---:|---|---|---|
+| 80/20 | Ridge | 39 530,62 | 39 530,62 | +0,0032 | 65 989,83 → 65 989,83 | 0,9569 → 0,9569 | 33,35 → 33,35 |
+| 70/30 | Ridge | 20 386,01 | 20 386,01 | −0,0049 | 30 384,92 → 30 384,92 | 0,9864 → 0,9864 | 25,84 → 25,84 |
+
+Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,0049 PLN dla 70/30, więc wszystkie przypadki mieszczą się w tolerancji. Różnice nie przekraczają progu, dlatego nie ma podstaw do szukania zmiany filtrów, jednostek ani parametrów.
+
+### 4.4. Wyjaśnienie różnic i kontrola wycieku informacji
+
+- **Zaokrąglenia:** Lab 4 zapisuje prognozy, błędy i metryki z dokładnością do 2 miejsc po przecinku, a R² do 4 miejsc. Różnice rzędu 0,005 PLN to wyłącznie efekt zaokrąglenia, nie inna metoda.
+- **Parametry:** ziarno 42, `alpha=1.0`, podział `train_test_split` i zestaw cech są identyczne. Nie zmieniano filtra `new_used = Używane` ani jednostek (PLN, km, cm³, KM).
+- **Brak wycieku celu:** `forecast` dopasowuje preprocessing i model wyłącznie na `history`; `price_pln` bieżącego auta nie jest przekazywana, a test `test_forecast_does_not_use_target_from_vehicle` potwierdza brak wpływu ceny z obiektu pojazdu.
+- **Brak danych z przyszłości w rozumieniu Lab 4:** bieżący i pozostałe wiersze testowe nie wchodzą do historii. Próbka jest jednak jedną migawką, a Lab 4 stosuje losowy, a nie czasowy podział, więc część wierszy treningowych ma późniejszy `created_at` niż oceniany przypadek. Nie jest to wyciek ceny ocenianego auta, ale nie jest to też backtest czasowy. Przy 25 rekordach ścisły backtest czasowy nie jest możliwy: najwcześniejszy przypadek testowy ma tylko jeden wcześniejszy wiersz w próbce, a `src.method.forecast` wymaga co najmniej 20 wierszy historii. Ograniczenie opisano w sekcji 4.5.
+- **Osobny artefakt produkcyjny:** model `ridge-used-v1` z `models/price-ridge.joblib` jest uczony na pełnym zbiorze `Używane`, który zawiera także te 13 ogłoszeń. Użycie go do oceny tych przypadków byłoby wyciekiem, dlatego porównanie jakości wykonano przez `forecast` na historii z podziału Lab 4. Metryki pełnego zbioru (MAE 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426, MAPE 24,32%) dotyczą innego, 30 555-wierszowego testu i nie są bezpośrednio porównywalne z próbką 25 rekordów.
+
+### 4.5. Ograniczenia próbki i zakres wniosku
+
+- 25 rekordów i 5 lub 8 obserwacji testowych: pojedynczy błąd mocno zmienia MAE, RMSE, R² i MAPE; wynik jest orientacyjny.
+- Jedna migawka z 2026-11-01 (daty `created_at` obejmują 2026-10-23 – 2026-11-02) i ceny ofertowe, a nie transakcyjne. Brak historii cen i drugiej migawki uniemożliwia ocenę zmian w czasie.
+- Losowy podział Lab 4 nie jest podziałem czasowym. Odtworzenie jest wierne kontraktowi, ale nie zastępuje backtestu „historia kończy się przed dniem oceny”.
+- Baseline z fallbackiem `make+model → make → globalna mediana` jest czuły na pary i marki niewystępujące w train; przy 20 wierszach wiele par ma jedną obserwację.
+
+## 5. Statusy wymaga?
+
+[Ka?da osoba uzupe?nia wiersze przypisanych wymaga?; `kollekka`: R1, R3, R5.]
+
+## 6. Sprawdzenie dokumentacji (kollekka)
+
+[Do uzupełnienia w A5 przez `kollekka`.]
 
 ## 7. Znane błędy i ograniczenia
 
-[Do uzupełnienia w A3/A6.]
+[Do uzupełnienia w A3/A6 przez `kollekka`.]
