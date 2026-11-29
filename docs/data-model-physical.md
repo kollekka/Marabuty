@@ -240,7 +240,7 @@ Pliki CSV i JSON nie mają kluczy obcych, transakcji ani typów wymuszanych prze
 - poprawność opcjonalnego `forecast.csv`: data ISO 8601, `wartosc` skończona i dodatnia, `jednostka = PLN`,
 - brak braków w pliku przetworzonym i wynikach.
 
-Istniejące kontrole: `scripts/prepare_data.py` (czyszczenie i zakresy), `scripts/quality_checks.py` (10 kontroli pliku przetworzonego), `scripts/compare_methods.py` (wymagane kolumny, braki, ceny dodatnie) oraz `app/schemas.py` i `app/runtime.py` (walidacja żądania i wyniku). Luki: brak walidacji manifestu, `run.json`, opcjonalnego `forecast.csv`, unikalności kluczy wyników i skończoności liczb w CSV — zadanie #11.
+Istniejące kontrole: `scripts/prepare_data.py` (czyszczenie i zakresy), `scripts/quality_checks.py` (10 kontroli pliku przetworzonego), `scripts/compare_methods.py` (wymagane kolumny, braki, ceny dodatnie), `scripts/validate_files.py` (manifest, `run.json`, `comparison.csv`, `observations.csv`, `sample-clean.csv`) oraz `app/schemas.py` i `app/runtime.py` (walidacja żądania i wyniku). `forecast.csv` jest opcjonalny i nie jest obecnie generowany; jego przyszła walidacja powinna sprawdzać datę, skończoną dodatnią wartość i `jednostka = PLN`.
 
 ## Mapowanie wymagań C2 na pliki
 

@@ -19,6 +19,7 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 - [Słownik danych](docs/data-dictionary.md)
 - [Przedział niepewności prognozy (R2)](docs/interval.md)
 - [Ranking ważności cech (R4)](docs/feature-importance.md)
+- [Walidacja manifestu i wyników](docs/validation.md)
 - [Architektura i UC-01](docs/architecture.md)
 - [Model logiczny danych](docs/data-model.md)
 - [Model fizyczny — schemat plików](docs/data-model-physical.md)
@@ -127,6 +128,16 @@ Testy API:
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
+
+## Walidacja artefaktów
+
+Manifest modelu, `run.json`, wyniki `comparison.csv`/`observations.csv` i `sample-clean.csv` sprawdza:
+
+```powershell
+python scripts/validate_files.py --all
+```
+
+Walidator kończy się kodem różnym od zera i komunikatem `FAIL`, jeśli brakuje pola, typ jest niepoprawny, liczba jest nieskończona, klucz się powtarza albo `data_version` nie zgadza się z migawką. Zasady i przykłady opisuje [docs/validation.md](docs/validation.md).
 
 ## Ważność cech (R4)
 

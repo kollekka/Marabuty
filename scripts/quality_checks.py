@@ -60,7 +60,7 @@ KEY_COLUMNS = ["id", "created_at", "price_pln"]
 
 ALLOWED_CATEGORIES = {
     "new_used": {"Używane", "Nowość"},
-    "gearbox": {"Manualna", "Automatyczna", "Półautomatyczna"},
+    "gearbox": {"Manualna", "Automatyczna"},
 }
 
 VALUE_RANGES = {

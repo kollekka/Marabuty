@@ -13,6 +13,7 @@ Model danych jest opisany osobno: [model logiczny](data-model.md), [model fizycz
 | `scripts/prepare_data.py` | istnieje — Lab 3 | Czyści CSV, filtruje niepoprawne rekordy, ujednolica typy i zapisuje plik przetworzony. |
 | `scripts/quality_checks.py` | istnieje — Lab 3 | Sprawdza plik przetworzony: wymagane kolumny, typy, zakresy, format daty, klucze i flagi. Nie sprawdza ciągłości ani kolejności chronologicznej. |
 | `scripts/compare_methods.py` i `results/runs/` | istnieją — Lab 4/5 | Porównują baseline z Ridge na podziale train/test i zapisują metryki, obserwacje oraz `run.json` w unikalnym katalogu runu. Historyczny `results/lab4/` pozostaje bez zmian. Skrypt nie zapisuje modelu do późniejszej predykcji. |
+| `scripts/validate_files.py` | istnieje — Lab 5 | Sprawdza manifest, `run.json`, `comparison.csv`, `observations.csv` i `sample-clean.csv`: pola, typy, zakresy, klucze, daty, SHA256 i skończoność. Nie zastępuje walidatora danych treningowych #7. |
 | Trening pełnego modelu i manifest | planowane | Trenuje model na pełnym przetworzonym zbiorze wyłącznie dla `new_used = Używane`; zapisuje artefakt i jego metadane. |
 | `app/main.py`, `app/schemas.py` | istnieją — szkielet Lab 5 | `POST /predict`, walidacja pól, porównanie ceny z przedziałem oraz odpowiedzi 400/422/500/503. Sukces wymaga zgodnego artefaktu modelu. |
 | `app/runtime.py` | istnieje — kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt i kalibrator nie są jeszcze dostępne. |
@@ -73,7 +74,7 @@ UC-01 dotyczy pojedynczego samochodu, nie szeregu czasowego, więc nie wymaga ci
 | `engine_cc` | integer lub null | Opcjonalne; cm³, gdy podano 500–8 000. |
 | `engine_power_km` | integer lub null | Opcjonalne; KM, gdy podano 20–2 000. |
 | `fuel_type` | string lub null | Opcjonalne; nazwa kategorii ze schematu danych. |
-| `gearbox` | string lub null | Opcjonalne; `Manualna` lub `Automatyczna` zgodnie ze słownikiem danych. API przyjmuje dodatkowo `Półautomatyczna` jako wartość forward-compatible; w migawce i słowniku jej nie ma, więc wymaga potwierdzenia (#11). |
+| `gearbox` | string lub null | Opcjonalne; wyłącznie `Manualna` lub `Automatyczna` zgodnie ze słownikiem danych. `Półautomatyczna` jest odrzucana przez walidator, bo nie występuje w migawce. |
 | `transmission` | string lub null | Opcjonalne; nazwa kategorii napędu ze schematu danych. |
 | `body_type` | string lub null | Opcjonalne; nazwa kategorii nadwozia. |
 | `region` | string lub null | Opcjonalne; województwo. |
@@ -334,6 +335,6 @@ Pełny zapis przeglądu: [`docs/reviews/uc-01.md`](reviews/uc-01.md). Najważnie
 - podano kanoniczną kolejność `MODEL_FEATURES` i wyjaśniono, że jest częścią kontraktu manifestu;
 - rozdzielono wymagane pola manifestu od opcjonalnych metadanych (`schema_version`, `trained_at`, typy cech nie są wymagane przez runtime);
 - opisano leniwe wczytywanie runtime przy pierwszym żądaniu, zgodnie z `app/main.py`;
-- dopisano, że zakresy walidacji dotyczą danych po czyszczeniu, a `Półautomatyczna` jest wartością spoza migawki;
+- dopisano, że zakresy walidacji dotyczą danych po czyszczeniu, i usunięto `Półautomatyczna` z kontraktu API, bo wartość nie występuje w migawce;
 - pozostawiono jawne ścieżki `400 invalid_json`, `422 invalid_vehicle_input`, `503 model_not_ready` i `500 prediction_failed` w sekwencji;
 - potwierdzono, że UC-01 nie zapisuje wyniku i nie ma ścieżki błędu zapisu; ewentualny zapis wymaga osobnego kontraktu (ADR-001).

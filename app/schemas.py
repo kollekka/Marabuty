@@ -16,7 +16,7 @@ from pydantic import (
 )
 
 
-Gearbox = Literal["Manualna", "Automatyczna", "Półautomatyczna"]
+Gearbox = Literal["Manualna", "Automatyczna"]
 Comparison = Literal["below_estimate", "around_estimate", "above_estimate"]
 
 

@@ -116,6 +116,7 @@ def test_missing_required_field_returns_422_without_price() -> None:
         ({"mileage_km": -1}, "invalid_vehicle_input"),
         ({"asking_price_pln": 999}, "invalid_vehicle_input"),
         ({"new_used": "Nowość"}, "invalid_vehicle_input"),
+        ({"gearbox": "Półautomatyczna"}, "invalid_vehicle_input"),
         ({"make": "   "}, "invalid_vehicle_input"),
     ],
 )

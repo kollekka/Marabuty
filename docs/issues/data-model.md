@@ -23,7 +23,7 @@ Indeks zgłoszeń GitHub dla części C. Zasada: **mało i konkretnie** — każ
 
 | Temat | Gdzie jest już ujęty | Decyzja |
 |---|---|---|
-| `gearbox` / `Półautomatyczna` | #9 F4 i #11 | Nie tworzymy nowego issue; decyzja o usunięciu/zostawieniu należy do właścicieli tych zadań. |
+| `gearbox` / `Półautomatyczna` | #9 F4 i #11 | Nie tworzymy nowego issue; #11 usunął wartość z API i walidatora, bo nie występuje w migawce. |
 | C5 — przegląd UC-01 | #9 (komentarz C5) | Nie tworzymy nowego issue; #12 zamknięte jako duplikat. |
 | Nazwy `PredictRequest` / `PredictResponse` | #9 F1/F2 oraz poprawki w modelu C | Nie tworzymy nowego issue; model C używa nazw z implementacji. |
 | `run.json` i metadane wyników | #8 (kontrakt) i #11 (walidacja) | Nie tworzymy nowego issue; jeśli trzeba dopisać `method`, to uzupełnienie #8, nie nowe zgłoszenie. |
