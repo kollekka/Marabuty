@@ -128,7 +128,7 @@ python scripts/quality_checks.py data/processed/full-2026-11-01.csv
 python scripts/train_model.py data/processed/full-2026-11-01.csv --output-dir models --coverage 0.8
 ```
 
-Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55`, artefakt `ridge-used-v1`. szczegóły: [przetwarzanie](processing.md); metryki: [results/lab6/training-metrics.json](../results/lab6/training-metrics.json).
+Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55`, artefakt `ridge-used-v1`. Szczegóły: [przetwarzanie](processing.md); metryki: [results/lab6/training-metrics.json](../results/lab6/training-metrics.json).
 
 ### 6.4. Sprawdzenie w nowym katalogu i dostęp bez logowania
 
