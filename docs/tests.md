@@ -49,6 +49,7 @@ Dopasowanie wyników do Lab 4 wykonano po `id`, dacie `created_at` i `row_index`
 |---|---|---|
 | Kontrole jakości próbki | 10 PASS, 0 FAIL | `python scripts/quality_checks.py data/processed/sample-clean.csv` |
 | Walidacja loadera | `Wynik: PASS`, 25 rekordów i 81 kolumn | `python -m src.data_loader data/processed/sample-clean.csv` |
+| Test integracyjny T-07–T-09 | 3 passed; T-07 daje 70 726,95 PLN i przedział 53 916,84–87 537,07 PLN; T-08 i T-09 nie tworzą pliku wyniku | `python -m pytest tests/test_integration.py -q` |
 | Braki w kolumnach wymaganych przez model | 0 | `results/lab7/quality-summary.json`, pole `missing_values` |
 | Duplikaty `id` w próbce | 0 | `quality_checks.py` i `quality-summary.json` |
 | Duplikaty kluczy w wyniku | 0 | `quality-summary.json`, pole `output_duplicate_keys` |
