@@ -45,7 +45,8 @@ Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem t
 | 2026-11-29 | `d4a56bc` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-01, T-03, T-04, T-05, T-06 | PASS | 1,68 s | `data/test/lab7-quality-checks.log`, log testów A2 |
 | 2026-11-29 | `d4a56bc` | Windows 11, Python 3.13.5, pandas 3.1.0 | Kontrola jakości danych z Lab 3 | PASS, 10/10 | — | `data/test/lab7-quality-checks.log` |
 | 2026-11-29 | `d4a56bc` (mutacja lokalna) | Windows 11, Python 3.13.5, pytest 9.2.0 | T-01 | FAIL — oczekiwany wynik kontroli mutacyjnej; zmiana cofnięta | 1,90 s | `data/test/lab7-mutation-t01.log` |
-| 2026-11-29 | `19aa17a` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-02 | PASS | 1,72 s | `results/lab7/pytest-01.xml` |
+| 2026-11-29 | `19aa17a` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-02 | PASS | 1,72 s | `data/test/lab7-mutation-t01.log` |
+| 2026-11-29 | `26f2b6f` | Windows 11, Python 3.13.5, pytest 9.2.0 | Pełny zestaw `tests/` | PASS, 86 testów | 23,24 s | `results/lab7/pytest-01.xml`, `data/test/lab7-tests.log` |
 
 
 ## 3. Pomiar niefunkcjonalny (C)
@@ -58,7 +59,15 @@ Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem t
 
 ## 5. Statusy wymagań
 
-[Każda osoba uzupełnia wiersze przypisanych wymagań; A: R1, R3, R5.]
+Tabela obejmuje wymagania przypisane osobie A: R1, R3 i R5. Wiersze R2, R4 i R6 uzupełniają B i C zgodnie z kontraktem.
+
+| Wymaganie | Kryterium | Test lub pomiar | Status i zakres oceny | Dowód |
+|---|---|---|---|---|
+| R1 | Dla poprawnych danych aplikacja zwraca orientacyjną cenę w PLN w kilka sekund | T-01: prognoza `10 932,13 PLN` dla znanej próbki; CLI zwraca prognozę i jednostkę; czas mierzy C | **spełnione w zakresie A** — poprawność i dodatni wynik; limit czasu poza zakresem A | `tests/test_calculation.py::test_t01...`, `data/test/lab7-repro-cli.log` |
+| R3 | Aplikacja porównuje cenę ofertową z prognozą i wyświetla `below_estimate` / `around_estimate` / `above_estimate` | Testy API dla trzech etykiet i CLI `around_estimate`; formularz React nie jest testowany przez A | **spełnione w zakresie API/CLI** — logika porównania; prezentacja w React poza zakresem A | `tests/test_api.py`, `tests/test_main.py`, `data/test/lab7-repro-cli.log` |
+| R5 | Formularz pokazuje błąd walidacji, API zwraca 422, a poprawne dane dają prognozę | T-03/T-04/T-05: `ValueError` dla za krótkiej/pustej historii i złego pola; CLI kod 1 bez pliku; API 400/422/503/500 | **spełnione dla udokumentowanych błędów** — walidacja i komunikaty; JSON z BOM to osobna luka [#20](https://github.com/kollekka/Marabuty/issues/20), poza udokumentowanym wejściem | `tests/test_calculation.py`, `tests/test_main.py`, `tests/test_api.py`, `tests/test_training_validation.py` |
+
+Uwaga: ocena R1/R3/R5 dotyczy próbki i lokalnego artefaktu, a nie użyteczności w organizacji ani jakości rynkowej modelu. R6 (jakość prognozy i MAPE) ocenia B; A nie zmienia tego statusu na podstawie samych testów funkcjonalnych.
 
 ## 6. Sprawdzenie dokumentacji (A)
 
