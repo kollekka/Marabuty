@@ -105,8 +105,9 @@ MEDIAN_FILL = [
 ]
 
 # Kolumny kategoryczne uzupełniane jawną etykietą braku.
+# ``gearbox`` celowo nie jest tu uzupełniany: słownik danych dopuszcza tylko
+# ``Manualna``/``Automatyczna``, a braki obsługuje imputer w pipeline modelu.
 CATEGORICAL_FILL = [
-    "gearbox",
     "transmission",
     "generation",
     "color_type",
