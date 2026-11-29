@@ -51,7 +51,7 @@ Workflow `.github/workflows/check.yml` uruchamia się na `push` i `pull_request`
 
 Adres workflow: <https://github.com/kollekka/Marabuty/actions/workflows/check.yml>. Lokalny przebieg tego samego polecenia dał 79 passed, a raport JUnit jest zachowany w [`results/lab7/pytest.xml`](../results/lab7/pytest.xml).
 
-Pierwszy przebieg w Actions (commit `4e9b136`) zakończył się niepowodzeniem: `results/lab4/run.json` oczekiwał SHA256 próbki z Windows, a checkout na Ubuntu miał inne zakończenia linii. Poprawka w `.gitattributes` (`data/processed/sample-clean.csv text eol=crlf`) ustabilizowała plik między systemami. Ponowny przebieg dla commita `5b864e9` zakończył się **success**: <https://github.com/kollekka/Marabuty/actions/runs/46303684584>.
+Pierwszy przebieg w Actions (commit `4e9b136`) zakończył się niepowodzeniem: `results/lab4/run.json` oczekiwał SHA256 próbki z Windows, a checkout na Ubuntu miał inne zakończenia linii. Poprawka w `.gitattributes` (`data/processed/sample-clean.csv text eol=crlf`) ustabilizowała plik między systemami. Ponowny przebieg dla commita `5b864e9` zakończył się **success**: <https://github.com/kollekka/Marabuty/actions/runs/46303684584>, a kolejny dla `fa07b33`: <https://github.com/kollekka/Marabuty/actions/runs/46303863956>.
 
 ### T-12 — kontrola poprawności pomiaru
 
@@ -59,12 +59,13 @@ Benchmark uznaje przebieg za poprawny tylko wtedy, gdy CLI zwróci kod 0, plik w
 
 ### Przegląd zmiany od `MrKabas` (Kacper Stopa)
 
-Sprawdzono `scripts/benchmark_method.py` (commit `cc8f2a6`) oraz powiązany moduł `src/method.py`:
+Sprawdzono `tests/test_integration.py` (T-07–T-09), `scripts/compare_lab4_quality.py` oraz wyniki `results/lab7/analytical-observations.csv` i `results/lab7/quality-summary.json` z gałęzi `feature/lab7-quality`:
 
-- Skrypt ma jawny zakres pomiaru (`prepare_history`, bez uczenia Ridge), waliduje argumenty i obsługuje brak pliku kodem różnym od zera.
-- W pomiarze nie ma sekretów, danych osobowych ani prywatnych ścieżek; wynik nie jest zapisywany poza standardowym wyjściem.
-- Uwaga niewymagająca blokady: odcisk ramki jest liczony przed serią pomiarów, a nie po niej. Poprawność `prepare_history` potwierdzają jednak testy `tests/test_method.py`, w tym ręczny wynik 10 932,13 PLN.
-- Wniosek: brak uwag krytycznych; zmiana nie blokuje integracji.
+- **Testy T-07–T-09:** T-07 kontroluje zawartość wyniku, jednostkę `PLN`, parametry, metodę, wersje i polskie znaki; T-08 sprawdza błędne wejście bez pliku wyniku; T-09 sprawdza brak artefaktu bez pliku wyniku. Wszystkie pliki powstają w `tmp_path`, a artefakt jest kopiowany. Oczekiwania pochodzą z dokumentacji, nie z bieżącego wyniku.
+- **Porównanie jakości:** 13 przypadków testowych, 0 braków i 0 duplikatów kluczy; różnice prognoz i metryk mieszczą się w tolerancji 0,01 PLN / 0,0001 R² / 0,01 p.p. MAPE. B słusznie użył `src.method.forecast`, bo CLI i API nie przyjmują historii.
+- **Uwaga do decyzji, nie blokada:** dla podziału 70/30 B obniża `min_rows` z 20 do 17, żeby odtworzyć historyczny podział. Jest to jawnie oznaczone w `quality-summary.json` (`history_guard_overridden: true`), ale osłabia kontrolę minimalnej historii. Wynik należy czytać jako odtworzenie eksperymentu, a nie nową walidację metody.
+- **Ograniczenie metodyczne:** podział jest losowy, nie czasowy; B opisuje to w sekcji 4.5. Nie ma wycieku ceny ocenianego auta, ale nie jest to backtest „historia kończy się przed dniem oceny”.
+- **Higiena:** brak sekretów, danych osobowych i prywatnych ścieżek; wyniki trafiają do `results/lab7`. Wniosek: brak uwag krytycznych; zmiana nie blokuje integracji.
 
 ## 4. Ocena danych, wyników i kodu
 
