@@ -128,6 +128,9 @@ def prepare_history(
             "cen niedodatnich"
         )
 
+    # Konwersja z walidacji jest wielokrotnego użytku: nie powtarzamy
+    # ``pd.to_numeric`` przy budowaniu ramki dla pipeline'u.
+    numeric_values: dict[str, pd.Series] = {TARGET: prices}
     for column in NUMERIC_FEATURES:
         values = pd.to_numeric(history[column], errors="coerce")
         invalid = history[column].notna() & values.isna()
@@ -141,18 +144,20 @@ def prepare_history(
         finite_values = values.dropna().to_numpy(dtype=float)
         if not np.isfinite(finite_values).all():
             raise ValueError(f"Kolumna '{column}' zawiera wartości nieskończone")
+        numeric_values[column] = values
 
+    categorical_values: dict[str, pd.Series] = {}
     for column in CATEGORICAL_FEATURES:
-        if _normalize_categories(history[column]).notna().sum() == 0:
+        values = _normalize_categories(history[column])
+        if values.notna().sum() == 0:
             raise ValueError(f"Kolumna '{column}' nie ma żadnej wartości")
+        categorical_values[column] = values
 
     clean = history.loc[:, [TARGET, *MODEL_FEATURES]].copy()
-    for column in [TARGET, *NUMERIC_FEATURES]:
-        clean[column] = pd.to_numeric(clean[column], errors="coerce").to_numpy(
-            dtype=float
-        )
-    for column in CATEGORICAL_FEATURES:
-        clean[column] = _normalize_categories(clean[column])
+    for column, values in numeric_values.items():
+        clean[column] = values.to_numpy(dtype=float)
+    for column, values in categorical_values.items():
+        clean[column] = values
     return clean
 
 
