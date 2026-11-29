@@ -81,6 +81,21 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 - Losowy podział Lab 4 nie jest podziałem czasowym. Odtworzenie jest wierne kontraktowi, ale nie zastępuje backtestu „historia kończy się przed dniem oceny”.
 - Baseline z fallbackiem `make+model → make → globalna mediana` jest czuły na pary i marki niewystępujące w train; przy 20 wierszach wiele par ma jedną obserwację.
 
+### 4.6. Przegląd zmiany od `kollekka` (B4)
+
+**Przeglądana zmiana:** `src/data_loader.py` — walidacja danych wejściowych (`load_dataset`, `validate_dataset`, funkcje `_check_*`) z [PR #14](https://github.com/kollekka/Marabuty/pull/14), autor `kollekka` (Adrian Świeca). Pełny przegląd z linkiem do komentarza: [komentarz w PR #14](https://github.com/kollekka/Marabuty/pull/14#issuecomment-7261626885).
+
+| Kryterium | Ustalenie |
+|---|---|
+| Nazwy i podział funkcji | Brak zastrzeżeń. `DataValidationError`, `load_dataset`, `validate_dataset` i prywatne `_check_*` mają jednoznaczne nazwy; każda funkcja wykonuje jedną kontrolę. |
+| Obsługa błędów | Brak pliku, kolumny, typy, `NaN`, zakresy, kategorie, duplikaty `id` i daty kończą się `DataValidationError` (`ValueError`); loader nie imputuje i nie zwraca ceny `0`. Uwaga: szeroki `except Exception` w `load_dataset` może ukryć błąd programisty jako błąd danych. |
+| Zgodność z metodą | Loader wymaga `MODEL_FEATURES` + `price_pln`, nie używa ceny jako cechy i nie zmienia podziału ani parametrów Ridge z [eksperymentu](experiment.md). |
+| Spójność nazw | `src/data_loader.py` ma własną kopię `MODEL_FEATURES`; obecnie jest zgodna z `app/runtime.py`, ale brak testu pilnującego tej równości. `ALLOWED_CATEGORIES["gearbox"]` dopuszcza `Półautomatyczna`, choć `app/schemas.py` ją odrzuca — komentarz w loaderze jest mylący. |
+| Sekrety i higiena | Brak tokenów, haseł, danych osobowych, `.env` i plików tymczasowych. Duży CSV pozostaje poza repozytorium. |
+| Testy | `python -m pytest tests/test_data_loader.py -q` → 12 passed; `python -m pytest -q` na branchu B → **82 passed**. |
+
+**Werdykt:** brak blokad. Uwagi o szerokim `except Exception`, duplikacji `MODEL_FEATURES` i komentarzu przy `Półautomatyczna` są porządkowe i mogą trafić do osobnego zadania.
+
 ## 5. Statusy wymaga?
 
 [Ka?da osoba uzupe?nia wiersze przypisanych wymaga?; `kollekka`: R1, R3, R5.]
