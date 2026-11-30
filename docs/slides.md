@@ -97,17 +97,3 @@ Las losowy i HistGradientBoosting: MAE 12,8–12,9 tys. PLN, MAPE 21,7–22,1%. 
 Co wiemy: wszystkie modele biją baseline; przedział ma pokrycie 0,802.
 
 Granice: MAPE 24,3–24,5% > 15%; jedna migawka; ceny ofertowe; przedział globalny może nie obejmować skrajnych aut.
-
----
-
-# Każdy zakres ma dowód w repozytorium
-
-| Osoba | Zakres | Dowód |
-|---|---|---|
-| Adrian Świeca | dane, walidacja, testy, audyt | `docs/tests.md`, `tests/` |
-| Kacper Stopa | metoda, ocena, demo, odbiór | `results/`, `docs/presentation.md` |
-| Bartłomiej Taper | interfejs, CI, pomiar, wydanie | `frontend/`, `scripts/benchmark.py`, tag `v1.0.0` |
-
-AI: wsparcie redakcji, kodu i slajdów. Wszystkie liczby z zapisanych wyników.
-
-Repozytorium: <https://github.com/kollekka/Marabuty>
