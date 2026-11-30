@@ -127,6 +127,24 @@ def test_main_overwrites_with_force(tmp_path: Path) -> None:
     ] == 62_500.0
 
 
+def test_main_accepts_utf8_bom(tmp_path: Path) -> None:
+    input_path = tmp_path / "request-bom.json"
+    output_path = tmp_path / "forecast-bom.json"
+    input_path.write_text(
+        json.dumps(VALID_REQUEST, ensure_ascii=False),
+        encoding="utf-8-sig",
+    )
+
+    code = main(
+        ["--input", str(input_path), "--output", str(output_path)],
+        runtime_factory=lambda model_dir: FakeRuntime(),
+    )
+
+    assert code == 0
+    payload = json.loads(output_path.read_text(encoding="utf-8"))
+    assert payload["result"]["estimated_price_pln"] == 62_500.0
+
+
 def test_main_reports_missing_model_without_output(tmp_path: Path) -> None:
     input_path = tmp_path / "request.json"
     output_path = tmp_path / "forecast.json"

@@ -78,7 +78,7 @@ def _read_request(path: Path) -> PredictRequest:
     if not path.is_file():
         raise ExportError(f"Nie znaleziono pliku wejściowego: {path}")
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError) as error:
         raise ExportError(f"Nie można odczytać JSON z {path}: {error}") from error
     try:
