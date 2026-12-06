@@ -163,7 +163,7 @@ Wniosek: raport i jego linki są spójne. Brak linku README do raportu, prezenta
 
 ## 8. Wkład zespołu i źródła
 
-### 8.1. Osoba A — dane, walidacja, konfiguracja, raport i audyt
+### 8.1. `kollekka` (Adrian Świeca) — dane, walidacja, konfiguracja, raport i audyt
 
 Rezultat: warstwa danych i walidacji oraz integracja artefaktu z API.
 
@@ -174,7 +174,7 @@ Rezultat: warstwa danych i walidacji oraz integracja artefaktu z API.
 - Lab 7: plan T-01–T-06, `tests/test_calculation.py`, kontrola mutacyjna i regresyjna, sprawdzenie dokumentacji, statusy R1/R3/R5. [PR #21](https://github.com/kollekka/Marabuty/pull/21).
 - Lab 8: raport końcowy, audyt gotowości, sprawdzenie linków i dostępności; ten dokument.
 
-### 8.2. Osoba B — metoda, ocena, demonstracja i odbiór wersji
+### 8.2. `MrKabas` (Kacper Stopa) — metoda, ocena, demonstracja i odbiór wersji
 
 Rezultat: metoda Ridge, kalibrator przedziału, ocena jakości i test integracyjny.
 
@@ -184,7 +184,7 @@ Rezultat: metoda Ridge, kalibrator przedziału, ocena jakości i test integracyj
 - Lab 7: `tests/test_integration.py` (T-07–T-09), `scripts/compare_lab4_quality.py`, `results/lab7/analytical-observations.csv`, `results/lab7/quality-summary.json`, ocena sekcji 4 i statusy R2/R4/R6; [PR #19](https://github.com/kollekka/Marabuty/pull/19).
 - Lab 8: scenariusz demonstracji, slajdy, próba z pomiarem czasu, eksport PDF i odbiór wersji `v1.0.0` — wynik w [prezentacji](presentation.md) i w opisie wydania/Issue (po zamrożeniu treści).
 
-### 8.3. Osoba C — interfejs, integracja, automatyzacja, wydanie i wkład
+### 8.3. `Hjartlos` (Bartłomiej Taper) — interfejs, integracja, automatyzacja, wydanie i wkład
 
 Rezultat: interfejs API/CLI, formularz React, walidacja treningowa, automatyzacja i przygotowanie wydania.
 
