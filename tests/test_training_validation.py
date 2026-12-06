@@ -41,6 +41,12 @@ def training_frame(rows: int = 40) -> pd.DataFrame:
             "body_type": [bodies[index % len(bodies)] for index in range(rows)],
             "new_used": ["Używane"] * rows,
             "region": [regions[index % len(regions)] for index in range(rows)],
+            "damaged": [int(index % 7 == 0) for index in range(rows)],
+            "registered_pl": [int(index % 3 != 0) for index in range(rows)],
+            "first_owner": [int(index % 5 == 0) for index in range(rows)],
+            "no_accident": [int(index % 2 == 0) for index in range(rows)],
+            "service_aso": [int(index % 4 != 0) for index in range(rows)],
+            "imported": [int(index % 3 == 1) for index in range(rows)],
             "price_pln": [20_000 + index * 750 for index in range(rows)],
         }
     )
@@ -209,6 +215,6 @@ def test_training_stops_before_artifact_when_training_validation_fails(
     result = train_module.main()
 
     assert result == 1
-    assert not (model_dir / "price-ridge.joblib").exists()
+    assert not (model_dir / "price-lightgbm.joblib").exists()
     assert not (model_dir / "manifest.json").exists()
     assert not metrics_path.exists()

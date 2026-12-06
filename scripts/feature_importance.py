@@ -52,7 +52,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.modeling import (
     CATEGORICAL_FEATURES,
-    MODEL_FEATURES,
+    RIDGE_FEATURES,
     NUMERIC_FEATURES,
     REQUIRED_COLUMNS,
     TARGET,
@@ -171,7 +171,7 @@ def feature_rows(
     order = np.argsort(-normalized)
     rows = []
     for rank, index in enumerate(order, start=1):
-        feature = MODEL_FEATURES[index]
+        feature = RIDGE_FEATURES[index]
         rows.append(
             {
                 "method": method,
@@ -193,7 +193,7 @@ def ridge_grouped_importance(
     preprocess = pipeline.named_steps["preprocess"]
     coefficients = np.asarray(pipeline.named_steps["ridge"].coef_, dtype=float)
     names = list(preprocess.get_feature_names_out())
-    transformed = preprocess.transform(feature_frame[MODEL_FEATURES])
+    transformed = preprocess.transform(feature_frame[RIDGE_FEATURES])
     if sparse.issparse(transformed):
         mean = np.asarray(transformed.mean(axis=0)).ravel()
         mean_square = np.asarray(transformed.multiply(transformed).mean(axis=0)).ravel()
@@ -203,7 +203,7 @@ def ridge_grouped_importance(
     variance = np.clip(mean_square - mean**2, 0.0, None)
 
     grouped = []
-    for feature in MODEL_FEATURES:
+    for feature in RIDGE_FEATURES:
         if feature in NUMERIC_FEATURES:
             indices = [index for index, name in enumerate(names) if name == f"num__{feature}"]
         else:
@@ -223,7 +223,7 @@ def fit_ridge(
     train: pd.DataFrame, test: pd.DataFrame, alpha: float
 ) -> tuple[np.ndarray, np.ndarray]:
     pipeline = build_pipeline(alpha=alpha, sparse_output=True, scale_numeric=True)
-    pipeline.fit(train[MODEL_FEATURES], np.log1p(train[TARGET].to_numpy(dtype=float)))
+    pipeline.fit(train[RIDGE_FEATURES], np.log1p(train[TARGET].to_numpy(dtype=float)))
     predictions = point_predictions(pipeline, test)
     importance = ridge_grouped_importance(pipeline, train)
     return predictions, importance
@@ -246,8 +246,8 @@ def make_tree_matrix(
             ),
         ]
     )
-    train_matrix = encoder.fit_transform(train[MODEL_FEATURES])
-    test_matrix = encoder.transform(test[MODEL_FEATURES])
+    train_matrix = encoder.fit_transform(train[RIDGE_FEATURES])
+    test_matrix = encoder.transform(test[RIDGE_FEATURES])
     return np.asarray(train_matrix), np.asarray(test_matrix)
 
 
@@ -496,7 +496,7 @@ def main() -> int:
     metadata["analysis"] = {
         "objective": "R4 feature importance",
         "target": TARGET,
-        "features": MODEL_FEATURES,
+        "features": RIDGE_FEATURES,
         "sample_limited": sample_limited,
         "scope_rows": len(used),
         "random_forest": {"trees": args.rf_trees, "max_depth": args.rf_depth},

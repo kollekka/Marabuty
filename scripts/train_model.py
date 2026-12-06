@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Trening artefaktu modelu dla ``POST /predict``.
+"""Trening artefaktu modelu produkcyjnego dla ``POST /predict``.
 
 Skrypt czyta przetworzony CSV, ogranicza dane do ``new_used = Używane``,
-trenuje pipeline Ridge na ``log1p(price_pln)``, kalibruje przedział metodą
-split conformal i zapisuje:
+trenuje LightGBM na ``log1p(price_pln)``, kalibruje przedział metodą
+split conformal w pasmach ceny i zapisuje:
 
-- ``models/price-ridge.joblib`` - mapa ``pipeline`` + ``interval_calibrator``,
+- ``models/price-lightgbm.joblib`` - model, kategorie i kalibrator,
 - ``models/manifest.json`` - metadane wymagane przez runtime,
-- ``results/lab6/training-metrics.json`` - metryki i liczebności.
+- ``results/production/training-metrics.json`` - metryki i liczebności.
 
 Uruchomienie::
 
@@ -35,33 +35,28 @@ if str(REPO_ROOT) not in sys.path:
 
 import joblib  # noqa: E402
 
-from app.runtime import MODEL_FEATURES  # noqa: E402
+from app.features import CATEGORICAL_FEATURES, MODEL_FEATURES, NUMERIC_FEATURES  # noqa: E402
 from scripts.validate_training_data import validate_training_data  # noqa: E402
 from src.data_loader import DataValidationError, load_dataset  # noqa: E402
-from src.model import (  # noqa: E402
-    CATEGORICAL_FEATURES,
-    NUMERIC_FEATURES,
-    bundle_for_joblib,
-    train_bundle,
-)
+from src.production_model import bundle_for_joblib, train_bundle  # noqa: E402
 
-MODEL_FILENAME = "price-ridge.joblib"
+MODEL_FILENAME = "price-lightgbm.joblib"
 MANIFEST_FILENAME = "manifest.json"
-INTERVAL_METHOD = "split_conformal_abs_residual"
+MODEL_METHOD = "lightgbm_log_target"
+INTERVAL_METHOD = "split_conformal_mondrian_log_price_band"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Trenuje Ridge i zapisuje artefakt oraz manifest dla API."
+        description="Trenuje LightGBM i zapisuje artefakt oraz manifest dla API."
     )
     parser.add_argument("input", type=Path, help="przetworzony plik CSV (po prepare_data.py)")
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=Path("models"),
-        help="katalog na price-ridge.joblib i manifest.json (domyślnie models)",
+        help="katalog na price-lightgbm.joblib i manifest.json (domyślnie models)",
     )
-    parser.add_argument("--alpha", type=float, default=1.0, help="kara L2 Ridge (domyślnie 1.0)")
     parser.add_argument(
         "--coverage",
         type=float,
@@ -83,7 +78,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model-version",
-        default="ridge-used-v1",
+        default="lgbm-used-v1",
         help="identyfikator wersji modelu w manifeście",
     )
     parser.add_argument(
@@ -94,7 +89,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--metrics-output",
         type=Path,
-        default=Path("results/lab6/training-metrics.json"),
+        default=Path("results/production/training-metrics.json"),
         help="plik z metrykami treningu",
     )
     parser.add_argument(
@@ -167,11 +162,13 @@ def main() -> int:
             raise DataValidationError(
                 f"Po filtrze Używane zostało {len(used)} rekordów; wymagane co najmniej 20"
             )
+        used["gearbox"] = used["gearbox"].fillna("Nieznana")
 
-        # #7: walidator danych treningowych działa na dokładnie tych kolumnach,
+        # Walidator danych treningowych działa na dokładnie tych kolumnach,
         # których wymaga model. Jego błąd zatrzymuje trening przed zapisem artefaktu.
         training_columns = [
-            column for column in ["created_at", *MODEL_FEATURES, "price_pln"]
+            column
+            for column in ["created_at", "new_used", *MODEL_FEATURES, "price_pln"]
             if column in used.columns
         ]
         validate_training_data(
@@ -184,12 +181,11 @@ def main() -> int:
         print(f"Rekordy po filtrze Używane: {len(used)}")
         print(
             f"Podział: test={args.test_size}, kalibracja={args.calibration_size}, "
-            f"seed={args.seed}, alpha={args.alpha}, coverage={args.coverage}"
+            f"seed={args.seed}, coverage={args.coverage}"
         )
 
         result = train_bundle(
             used,
-            alpha=args.alpha,
             coverage=args.coverage,
             seed=args.seed,
             calibration_size=args.calibration_size,
@@ -202,10 +198,9 @@ def main() -> int:
     metrics = {
         "model_version": args.model_version,
         "data_version": args.data_version,
-        "method": "ridge_log_linear",
+        "method": MODEL_METHOD,
         "interval_method": INTERVAL_METHOD,
         "interval_coverage_nominal": args.coverage,
-        "alpha": args.alpha,
         "seed": args.seed,
         "source_file": str(args.input),
         "input_sha256": sha256_file(args.input),
@@ -213,15 +208,16 @@ def main() -> int:
         "n_train": result.n_train,
         "n_calibration": result.n_calibration,
         "n_test": result.n_test,
+        "best_iteration": result.best_iteration,
         "test": result.metrics,
     }
 
     manifest = {
         "model_version": args.model_version,
         "data_version": args.data_version,
-        "method": "ridge_log_linear",
+        "method": MODEL_METHOD,
         "target_transform": "log1p",
-        "features": MODEL_FEATURES,
+        "features": list(MODEL_FEATURES),
         "scope": "Używane",
         "interval_method": INTERVAL_METHOD,
         "interval_coverage": args.coverage,
@@ -229,10 +225,10 @@ def main() -> int:
         "training_rows": result.n_train,
         "calibration_rows": result.n_calibration,
         "test_rows": result.n_test,
-        "alpha": args.alpha,
+        "best_iteration": result.best_iteration,
         "seed": args.seed,
-        "numeric_features": NUMERIC_FEATURES,
-        "categorical_features": CATEGORICAL_FEATURES,
+        "numeric_features": list(NUMERIC_FEATURES),
+        "categorical_features": list(CATEGORICAL_FEATURES),
         "source_file": str(args.input),
         "input_sha256": metrics["input_sha256"],
         "snapshot_date": "2026-11-01",

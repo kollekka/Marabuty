@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from sklearn.model_selection import train_test_split
 
-from app.modeling import MODEL_FEATURES
+from app.modeling import RIDGE_FEATURES
 from src.method import MIN_HISTORY_ROWS, forecast
 
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "processed" / "sample-clean.csv"
@@ -36,7 +36,7 @@ def lab4_split() -> tuple[pd.DataFrame, pd.DataFrame]:
 @pytest.fixture(scope="module")
 def vehicle(lab4_split: tuple[pd.DataFrame, pd.DataFrame]) -> dict[str, object]:
     _, test = lab4_split
-    return test.loc[ROW_INDEX, MODEL_FEATURES].to_dict()
+    return test.loc[ROW_INDEX, RIDGE_FEATURES].to_dict()
 
 
 def test_forecast_matches_manual_lab4_calculation(

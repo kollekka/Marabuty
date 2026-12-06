@@ -133,7 +133,7 @@ def test_main_reports_missing_model_without_output(tmp_path: Path) -> None:
     write_request(input_path)
 
     def missing_model(model_dir: Path):
-        raise ModelNotReady("brak models/price-ridge.joblib")
+        raise ModelNotReady("brak models/price-lightgbm.joblib")
 
     code = main(
         ["--input", str(input_path), "--output", str(output_path)],

@@ -64,7 +64,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         "--model-dir",
         type=Path,
         default=Path(os.environ.get("MODEL_DIR", "models")),
-        help="katalog z price-ridge.joblib i manifest.json (domyślnie models)",
+        help="katalog z price-lightgbm.joblib i manifest.json (domyślnie models)",
     )
     parser.add_argument(
         "--force",
@@ -130,7 +130,7 @@ def _build_payload(
     return {
         "schema_version": "1.0",
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "input": request.model_dump(),
+        "input": request.model_dump(exclude_none=True),
         "result": response.model_dump(),
     }
 

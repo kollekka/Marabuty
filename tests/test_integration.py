@@ -1,13 +1,13 @@
 """Test integracyjny głównego przepływu UC-01 (T-07–T-09).
 
 Przepływ z Lab 6: odczyt pliku wejściowego, obliczenie prognozy przez
-prawdziwy artefakt ``models/price-ridge.joblib`` i zapis wyniku do JSON.
+prawdziwy artefakt ``models/price-lightgbm.joblib`` i zapis wyniku do JSON.
 Wszystkie pliki powstają w ``tmp_path``; test nie zapisuje niczego w
 ``results/`` ani w katalogu robocznym.
 
 Oczekiwana prognoza pochodzi z dokumentacji (``docs/implementation.md``,
 sekcja 1), a nie z obliczenia wykonanego w teście. Test jest kontrolą
-regresji dla wersji artefaktu ``ridge-used-v1``.
+regresji dla wersji artefaktu ``lgbm-used-v1``.
 """
 
 from __future__ import annotations
@@ -41,20 +41,20 @@ VALID_REQUEST = {
 }
 
 # Wartości z docs/implementation.md (sekcja 1) dla żądania powyżej
-# i artefaktu ridge-used-v1; nie są wyliczane w teście.
-EXPECTED_ESTIMATE_PLN = 70_726.95
-EXPECTED_LOWER_PLN = 53_916.84
-EXPECTED_UPPER_PLN = 87_537.07
+# i artefaktu lgbm-used-v1; nie są wyliczane w teście.
+EXPECTED_ESTIMATE_PLN = 71_547.45
+EXPECTED_LOWER_PLN = 61_257.85
+EXPECTED_UPPER_PLN = 83_565.38
 
 
 @pytest.fixture()
 def model_dir(tmp_path: Path) -> Path:
     """Kopia prawdziwego artefaktu w katalogu tymczasowym."""
 
-    source_model = REAL_MODEL_DIR / "price-ridge.joblib"
+    source_model = REAL_MODEL_DIR / "price-lightgbm.joblib"
     source_manifest = REAL_MODEL_DIR / "manifest.json"
     if not source_model.is_file() or not source_manifest.is_file():
-        pytest.skip("brak models/price-ridge.joblib lub models/manifest.json")
+        pytest.skip("brak models/price-lightgbm.joblib lub models/manifest.json")
 
     destination = tmp_path / "model"
     destination.mkdir()
@@ -115,8 +115,8 @@ def test_t07_export_flow_writes_result_with_value_unit_and_parameters(
     assert result["asking_price_pln"] == VALID_REQUEST["asking_price_pln"]
     assert result["comparison"] == "around_estimate"
     assert result["currency"] == "PLN"
-    assert result["method"] == "ridge_log_linear"
-    assert result["model_version"] == "ridge-used-v1"
+    assert result["method"] == "lightgbm_log_target"
+    assert result["model_version"] == "lgbm-used-v1"
     assert result["data_version"] == "otomoto-2026-11-01"
 
     generated_at = payload["generated_at"]

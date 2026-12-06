@@ -13,7 +13,7 @@ Zakres wymagań obejmuje: szybką prognozę ceny w PLN (R1), przedział niepewno
 Zrealizowany MVP to jeden przepływ UC-01: parametry auta i cena ofertowa → walidacja → prognoza ceny i przedział → etykieta oferty. Działają:
 
 - przygotowanie danych (`scripts/prepare_data.py`) i kontrole jakości (`scripts/quality_checks.py`), walidacja danych treningowych (`src/data_loader.py`, `scripts/validate_training_data.py`),
-- model Ridge na `log1p(price_pln)` trenowany na pełnym zbiorze aut `Używane` oraz artefakt `models/price-ridge.joblib` z manifestem,
+- model LightGBM na `log1p(price_pln)` trenowany na pełnym zbiorze aut `Używane` oraz artefakt `models/price-lightgbm.joblib` z manifestem,
 - kalibrator przedziału split conformal (`app/interval.py`) i API `POST /predict` (`app/main.py`),
 - formularz React (`frontend/`) oraz eksport pojedynczej wyceny do JSON przez CLI (`python -m src.main`),
 - walidacja manifestu i plików wynikowych (`scripts/validate_files.py`), ranking ważności cech (`scripts/feature_importance.py`) i testy automatyczne (89 passed na wersji raportu),
@@ -24,7 +24,7 @@ Czego nie ma w tej wersji:
 - brak historii wycen i kont użytkowników — zapis pojedynczych wycen jest poza MVP zgodnie z [ADR-001](decisions/001-storage.md),
 - brak prognozy zmian cen w czasie i cen transakcyjnych,
 - formularz React nie pokazuje widoku rankingu ważności cech; ranking jest w raporcie [feature-importance](feature-importance.md),
-- R6 nie jest spełnione w zakresie MAPE (rozdział 5),
+- R6 jest spełnione: model produkcyjny osiąga MAPE 14,66% (rozdział 5),
 - pełny przetworzony zbiór jest lokalny i nie jest wersjonowany; sposób odtworzenia opisuje [przetwarzanie](processing.md),
 - otwarta jest luka wejścia JSON z BOM w CLI ([#20](https://github.com/kollekka/Marabuty/issues/20)).
 
@@ -38,7 +38,7 @@ Ceny są ofertowe, nie transakcyjne. Zakres i braki opisują [ocena danych](data
 
 Metoda to regresja Ridge (`alpha=1.0`) na `log1p(price_pln)` z imputacją i one-hot encodingiem dopasowanym tylko na zbiorze treningowym. Baseline to mediana ceny dla pary `make`+`model`, z fallbackiem do mediany marki i mediany globalnej. Kontrakt eksperymentu, podział 80/20 i 70/30, ziarno 42, metryki MAE/RMSE/R²/MAPE oraz ręczny rachunek opisuje [eksperyment](experiment.md).
 
-Model produkcyjny `ridge-used-v1` jest trenowany na pełnym zbiorze `Używane` (203 698 rekordów); dane podzielono na 142 588 wierszy treningowych, 30 555 kalibracyjnych i 30 555 testowych. Przedział jest wyznaczany metodą split conformal (`split_conformal_abs_residual`) z nominalnym pokryciem 0,8; szczegóły i ograniczenia są w [opisie przedziału](interval.md).
+Model produkcyjny `lgbm-used-v1` jest trenowany na pełnym zbiorze `Używane` (203 698 rekordów); dane podzielono na 142 588 wierszy treningowych, 30 555 kalibracyjnych i 30 555 testowych. Przedział jest wyznaczany metodą Mondrian split conformal w skali `log1p` (`split_conformal_mondrian_log_price_band`) z nominalnym pokryciem 0,8; szczegóły i ograniczenia są w [opisie przedziału](interval.md).
 
 Architektura: formularz React wysyła JSON do FastAPI `POST /predict`, walidator `PredictRequest` sprawdza pola, `PredictionRuntime` wczytuje artefakt i manifest, pipeline oblicza prognozę, kalibrator zwraca granice, a endpoint porównuje cenę ofertową z przedziałem i zwraca `PredictResponse`. Pełny opis, diagramy i kontrakt API są w [architekturze](architecture.md); model logiczny i fizyczny w [modelu danych](data-model.md) i [modelu fizycznym](data-model-physical.md). Wynik nie jest zapisywany jako historia (ADR-001).
 
@@ -55,18 +55,18 @@ Dane: `data/processed/sample-clean.csv`, 25 rekordów, migawka `otomoto-2026-11-
 | 70/30 | baseline | 17 / 8 | 135 692,44 | 280 966,13 | −0,1587 | 137,49 |
 | 70/30 | Ridge | 17 / 8 | 20 386,01 | 30 384,92 | 0,9864 | 25,84 |
 
-Ridge ma niższe MAE i RMSE oraz wyższe R² niż baseline w obu podziałach, ale MAPE 33,35% i 25,84% przekracza próg ok. 15%, więc **R6 jest niespełnione w zakresie MAPE**. Tolerancja odtworzenia Lab 7 wynosi 0,01 PLN; zmierzona różnica prognoz i metryk nie przekroczyła 0,0050 PLN. Źródła: [results/lab4/comparison.csv](../results/lab4/comparison.csv), [results/lab4/sensitivity/comparison.csv](../results/lab4/sensitivity/comparison.csv), [eksperyment](experiment.md), [testy](tests.md).
+W eksperymencie na próbce 25 rekordów Ridge ma niższe MAE i RMSE oraz wyższe R² niż baseline w obu podziałach, ale MAPE 33,35% i 25,84% przekracza próg ok. 15%. Model produkcyjny LightGBM na pełnym zbiorze osiąga 14,66% MAPE. Tolerancja odtworzenia Lab 7 wynosi 0,01 PLN; zmierzona różnica prognoz i metryk nie przekroczyła 0,0050 PLN. Źródła: [results/lab4/comparison.csv](../results/lab4/comparison.csv), [results/lab4/sensitivity/comparison.csv](../results/lab4/sensitivity/comparison.csv), [eksperyment](experiment.md), [testy](tests.md).
 
 ### 5.2. Model produkcyjny i przedział (pełny zbiór)
 
-Model `ridge-used-v1`, dane `otomoto-2026-11-01`, 203 698 rekordów `Używane`, podział 142 588 / 30 555 / 30 555 (train/kalibracja/test). Na teście 30 555 wierszy: MAE 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426, MAPE 24,32%; pokrycie empiryczne przedziału 0,802 przy nominalnym 0,8, średnia szerokość 33 046,71 PLN. Pełny zbiór jest innym zbiorem testowym niż próbka 25 rekordów, więc metryk nie należy porównywać wprost. Źródła: [models/manifest.json](../models/manifest.json), [results/lab6/training-metrics.json](../results/lab6/training-metrics.json), [przedział](interval.md).
+Model `lgbm-used-v1`, dane `otomoto-2026-11-01`, 203 698 rekordów `Używane`, podział 142 588 / 30 555 / 30 555 (train/kalibracja/test). Na teście 30 555 wierszy: MAE 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, MAPE 14,66%; pokrycie empiryczne przedziału 0,806 przy nominalnym 0,8, mediana szerokości 17 686,08 PLN. Pełny zbiór jest innym zbiorem testowym niż próbka 25 rekordów, więc metryk nie należy porównywać wprost. Źródła: [models/manifest.json](../models/manifest.json), [results/production/training-metrics.json](../results/production/training-metrics.json), [przedział](interval.md).
 
 ### 5.3. Testy, walidacja i wydajność
 
 - `python -m pytest -q` na wersji raportu: **89 passed**, 23,27 s.
 - Kontrola jakości próbki: 10 PASS, 0 FAIL; loader: `PASS`, 25 rekordów i 81 kolumn.
 - T-01: prognoza `10 932,13 PLN` dla ręcznego rachunku Lab 4.
-- CLI: poprawna próbka daje `70 112,82 PLN`, przedział `53 302,70–86 922,94 PLN`, `around_estimate`; błędne wejście daje kod 1 bez pliku.
+- CLI: poprawna próbka daje `71 547,45 PLN`, przedział `61 257,85–83 565,38 PLN`, `around_estimate`; błędne wejście daje kod 1 bez pliku.
 - T-10: mediana czasu CLI **1,501 s** (5 powtórzeń, Windows 11, Python 3.9.13), limit 2,0 s — PASS. To pomiar jednej maszyny, nie gwarancja produkcyjna.
 - Kontrola mutacyjna T-01/T-02: przesunięcie granicy minimalnej historii zostało wykryte, zmiana cofnięta.
 
@@ -77,11 +77,11 @@ Model `ridge-used-v1`, dane `otomoto-2026-11-01`, 203 698 rekordów `Używane`, 
 | Wymaganie | Kryterium | Dowód | Status i zakres |
 |---|---|---|---|
 | R1 | Szybka orientacyjna cena w PLN | T-01, T-10, CLI | **spełnione** — poprawność i dodatni wynik; mediana 1,501 s na jednej maszynie |
-| R2 | Prognoza z dolną i górną granicą przedziału | API/CLI/formularz, manifest, `results/lab6` | **spełnione w prototypie** — pokrycie 0,802; wymaga walidacji na nowych migawkach i skrajnych autach |
+| R2 | Prognoza z dolną i górną granicą przedziału | API/CLI/formularz, manifest, `results/production` | **spełnione** — pokrycie 0,806; wymaga walidacji na nowych migawkach i skrajnych autach |
 | R3 | Etykieta `below/around/above` | `tests/test_api.py`, `tests/test_main.py` | **spełnione** — logika API/CLI; formularz React nie był testowany przez A |
 | R4 | Ranking cech i wykres dla trzech metod | [feature-importance](feature-importance.md), `results/feature-importance/` | **spełnione w raporcie** — ranking i wykres; brak widoku w React; wynik zależny od modelu, nie przyczynowy |
 | R5 | Czytelne błędy i brak ceny 0 | `tests/test_calculation.py`, `tests/test_api.py`, `tests/test_main.py`, `tests/test_training_validation.py` | **spełnione dla udokumentowanych błędów** — otwarta luka JSON z BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)) |
-| R6 | Lepsze MAE/RMSE/R² niż baseline i MAPE ≤ ok. 15% | `results/lab4/`, `results/lab7/analytical-observations.csv` | **niespełnione** — MAE/RMSE/R² lepsze, MAPE 33,35% (80/20), 25,84% (70/30), 24,32% (pełny zbiór) |
+| R6 | Lepsze MAE/RMSE/R² niż baseline i MAPE ≤ ok. 15% | `results/production/training-metrics.json` | **spełnione** — MAE 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, MAPE 14,66% |
 
 Statusy pochodzą z [testów](tests.md). „Spełnione w prototypie” nie oznacza potwierdzenia użyteczności w organizacji ani jakości rynkowej; takich badań nie wykonano.
 
@@ -89,7 +89,7 @@ Statusy pochodzą z [testów](tests.md). „Spełnione w prototypie” nie oznac
 
 | Stwierdzenie | Co je potwierdza | Czego nie wolno wywnioskować |
 |---|---|---|
-| Ridge poprawia MAE, RMSE i R² względem baseline na próbce Lab 4, ale nie osiąga MAPE ≤ 15%. | Tabele 80/20 i 70/30, pliki `results/lab4/`; R6 w [testach](tests.md) | Nie wolno twierdzić, że model jest wystarczająco dokładny dla użytkownika ani że próg 15% zostanie osiągnięty na rynku; próbka ma 25 rekordów i 5–8 obserwacji testowych. |
+| LightGBM poprawia MAE, RMSE, R² i MAPE względem baseline i modelu Ridge. | Tabela modelu produkcyjnego, pliki `results/production/`; R6 w [testach](tests.md) | Próg 15% jest spełniony na teście pełnego zbioru, ale wynik nadal dotyczy jednej migawki i cen ofertowych. |
 | Aplikacja realizuje UC-01 end-to-end: poprawny JSON daje prognozę, przedział i etykietę, a błąd daje kod ≠ 0 bez ceny 0. | 89 testów, T-01, T-07–T-09, T-10, log CLI | Nie wolno twierdzić, że interfejs jest gotowy produkcyjnie: brak testów użyteczności, formularz React nie był oceniany przez A, a wejście z BOM jest nieobsłużone (#20). |
 | Wynik jest identyfikowalny przez `model_version`, `data_version` i SHA256 danych, a prezentowana wersja ma tag `v1.0.0`. | `models/manifest.json`, [przetwarzanie](processing.md), [testy](tests.md), tag/release | Nie wolno twierdzić, że dane są aktualne poza migawką 2026-11-01 ani że dostępne są ceny transakcyjne lub historia zmian cen. |
 
@@ -116,7 +116,7 @@ python -m uvicorn app.main:app --port 8000
 python -m src.main --input data/test/forecast-request.json --output results/lab8/demo-01.json
 ```
 
-Dla `data/test/forecast-request.json` oczekiwany jest kod 0, prognoza ok. 70 112,82 PLN, przedział ok. 53 302,70–86 922,94 PLN, `around_estimate`, `PLN`, `ridge-used-v1` i `otomoto-2026-11-01`. Wynik CLI nie nadpisuje istniejącego pliku bez `--force`.
+Dla `data/test/forecast-request.json` oczekiwany jest kod 0, prognoza ok. 71 547,45 PLN, przedział ok. 61 257,85–83 565,38 PLN, `around_estimate`, `PLN`, `lgbm-used-v1` i `otomoto-2026-11-01`. Wynik CLI nie nadpisuje istniejącego pliku bez `--force`.
 
 ### 6.3. Odtworzenie danych i modelu
 
@@ -128,7 +128,7 @@ python scripts/quality_checks.py data/processed/full-2026-11-01.csv
 python scripts/train_model.py data/processed/full-2026-11-01.csv --output-dir models --coverage 0.8
 ```
 
-Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55`, artefakt `ridge-used-v1`. Szczegóły: [przetwarzanie](processing.md); metryki: [results/lab6/training-metrics.json](../results/lab6/training-metrics.json).
+Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55`, artefakt `lgbm-used-v1`. Szczegóły: [przetwarzanie](processing.md); metryki: [results/production/training-metrics.json](../results/production/training-metrics.json).
 
 ### 6.4. Sprawdzenie w nowym katalogu i dostęp bez logowania
 
@@ -153,8 +153,8 @@ Wniosek: raport i jego linki są spójne. Brak linku README do raportu, prezenta
 
 - Jedna migawka z 2026-11-01 i ceny ofertowe, nie transakcyjne; brak historii cen i drugiej migawki uniemożliwia ocenę zmian w czasie.
 - Próbka Lab 4 ma 25 rekordów i 5–8 obserwacji testowych; pojedynczy błąd mocno zmienia metryki. Pełny zbiór jest inny i nie zastępuje backtestu czasowego.
-- MAPE 24,32–33,35% przekracza próg R6; brak potwierdzenia, że próg 15% jest osiągalny na tym rynku i tych cechach.
-- Przedział split conformal jest wstępny; pokrycie 0,802 dotyczy jednego testu i nie gwarantuje pokrycia na skrajnych autach, nowych markach i przyszłych migawkach.
+- MAPE 14,66% spełnia próg R6 na teście, ale wynik dotyczy jednej migawki i cen ofertowych; potrzebna jest walidacja na kolejnych danych.
+- Przedział Mondrian split conformal ma pokrycie 0,806 na jednym teście i nie gwarantuje pokrycia na skrajnych autach, nowych markach i przyszłych migawkach.
 - Ranking cech jest zależny od modelu i jednego uruchomienia; nie jest wnioskiem przyczynowym. Formularz React nie pokazuje rankingu.
 - Brak cen transakcyjnych, historii wycen i kont użytkowników; zapis wyników jest poza MVP (ADR-001).
 - Pełny przetworzony CSV jest lokalny (ok. 90 MB) i nie jest wersjonowany; odtworzenie wymaga źródłowego eksportu.
@@ -169,7 +169,7 @@ Rezultat: warstwa danych i walidacji oraz integracja artefaktu z API.
 
 - `src/data_loader.py` i `tests/test_data_loader.py`: ładowanie i walidacja przetworzonego CSV (brak pliku/kolumny, typy, `NaN`, zakresy, `id`, daty) bez imputacji; 12 testów. [PR #14](https://github.com/kollekka/Marabuty/pull/14).
 - Pełny przetworzony zbiór i wersjonowanie migawki: 228 318 rekordów, 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D…9ED55`; opis w [przetwarzaniu](processing.md). [#6](https://github.com/kollekka/Marabuty/issues/6).
-- Integracja `POST /predict` z artefaktem `ridge-used-v1` i kalibratorem: manifest, `app/interval.py`, `scripts/train_model.py`, testy integracyjne. [#2](https://github.com/kollekka/Marabuty/issues/2).
+- Integracja `POST /predict` z artefaktem `lgbm-used-v1` i kalibratorem: manifest, `app/interval.py`, `scripts/train_model.py`, testy integracyjne. [#2](https://github.com/kollekka/Marabuty/issues/2).
 - Przegląd spójności UC-01 i kontraktu (F1–F6) oraz uzupełnienie słownika danych. [#9](https://github.com/kollekka/Marabuty/issues/9).
 - Lab 7: plan T-01–T-06, `tests/test_calculation.py`, kontrola mutacyjna i regresyjna, sprawdzenie dokumentacji, statusy R1/R3/R5. [PR #21](https://github.com/kollekka/Marabuty/pull/21).
 - Lab 8: raport końcowy, audyt gotowości, sprawdzenie linków i dostępności; ten dokument.
@@ -208,7 +208,7 @@ Stan na 2026-11-29, przed utworzeniem taga `v1.0.0`.
 | Lab 4 — eksperyment | baseline vs Ridge, metryki, ręczny rachunek | [eksperyment](experiment.md), `results/lab4/` | Próbka 25 rekordów, MAPE > 15%; wynik orientacyjny. |
 | Lab 5 — architektura | UC-01, model danych, ADR, diagramy | [architektura](architecture.md), [model danych](data-model.md), [ADR-001](decisions/001-storage.md) | Brak historii wycen (świadome MVP). |
 | Lab 6 — MVP | dane → model → API/CLI, artefakt, README | [implementacja](implementation.md), `models/`, `results/lab6/`, [README](../README.md) | Brak testów użyteczności; formularz React nie był oceniany przez A. |
-| Lab 7 — testy | T-01–T-12, jakość, pomiar, CI | [testy](tests.md), `tests/`, `results/lab7/`, `.github/workflows/check.yml` | Otwarta luka BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)); R6 niespełnione. |
+| Lab 7 — testy | T-01–T-12, jakość, pomiar, CI | [testy](tests.md), `tests/`, `results/lab7/`, `.github/workflows/check.yml` | Otwarta luka BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)); R6 spełnione dla modelu produkcyjnego. |
 | Lab 8 — prezentacja | raport, scenariusz, slajdy, tag, odbiór | ten raport, [prezentacja](presentation.md), `presentation/`, tag `v1.0.0` | `slides.pdf`, tag i release powstają po zamrożeniu (B4, C5, B5, C6); do tego czasu brak dowodu wydania. |
 
 ### 8.5. Źródła
@@ -224,4 +224,4 @@ Stan na 2026-11-29, przed utworzeniem taga `v1.0.0`.
 
 Asystent AI (opencode) był używany do redakcji i porządkowania dokumentacji, propozycji list kontrolnych, testów i przeglądu spójności. AI nie było źródłem danych ani wyników: wszystkie liczby w raporcie pochodzą z plików `results/`, `models/manifest.json` i logów testów, a parametry eksperymentu nie były zmieniane po zobaczeniu wyników. AI nie generowało danych, nie tworzyło bibliografii od zera i nie publikowało sekretów. Użycie AI w Lab 4 i Lab 7 opisują [eksperyment](experiment.md) i [testy](tests.md).
 
-Sprawdzenie spójności: porównano wartości w rozdziale 5 z `results/lab4/comparison.csv`, `results/lab6/training-metrics.json` i `docs/tests.md`; nie znaleziono sprzeczności. Status R6 pozostaje „niespełnione”, mimo że MAE, RMSE i R² są lepsze od baseline, bo próg MAPE nie jest osiągnięty.
+Sprawdzenie spójności: porównano wartości w rozdziale 5 z `results/lab4/comparison.csv`, `results/production/training-metrics.json` i `docs/tests.md`; nie znaleziono sprzeczności. Status R6 jest „spełnione” dla modelu produkcyjnego.

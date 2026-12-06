@@ -29,8 +29,8 @@ class FakeRuntime:
             estimated_price_pln=62_500.0,
             lower_pln=57_000.0,
             upper_pln=69_000.0,
-            method="ridge_log_linear",
-            model_version="ridge-used-test",
+            method="lightgbm_log_target",
+            model_version="lgbm-used-test",
             data_version="test-data-v1",
         )
         self.error = error
@@ -74,12 +74,13 @@ def test_predict_returns_estimate_interval_and_offer_comparison(
         "asking_price_pln": float(asking_price),
         "comparison": expected_comparison,
         "currency": "PLN",
-        "method": "ridge_log_linear",
-        "model_version": "ridge-used-test",
+        "method": "lightgbm_log_target",
+        "model_version": "lgbm-used-test",
         "data_version": "test-data-v1",
     }
     assert runtime.received_features is not None
-    assert runtime.received_features["new_used"] == "Używane"
+    assert runtime.received_features["damaged"] is None
+    assert "new_used" not in runtime.received_features
     assert "asking_price_pln" not in runtime.received_features
 
 
@@ -158,8 +159,8 @@ def test_invalid_prediction_interval_returns_500_without_price() -> None:
             estimated_price_pln=62_500.0,
             lower_pln=70_000.0,
             upper_pln=80_000.0,
-            method="ridge_log_linear",
-            model_version="ridge-used-test",
+            method="lightgbm_log_target",
+            model_version="lgbm-used-test",
             data_version="test-data-v1",
         )
     )

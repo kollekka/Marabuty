@@ -1,8 +1,9 @@
-"""Wspólny kontrakt cech i pipeline modelu dla analiz offline.
+"""Wspólny kontrakt cech i pipeline modelu odniesienia Ridge.
 
-Moduł jest używany przez ``scripts/compare_methods.py``,
-``scripts/train_model.py`` i analizę ważności cech. Nie jest importowany
-przez API w czasie żądania; runtime ładuje gotowy artefakt joblib.
+Moduł jest używany przez ``scripts/compare_methods.py`` i analizę ważności
+cech. Model produkcyjny LightGBM ma osobny kontrakt w ``app/features.py``.
+Nie jest importowany przez API w czasie żądania; runtime ładuje gotowy
+artefakt joblib.
 """
 
 from __future__ import annotations
@@ -15,27 +16,23 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from app.runtime import MODEL_FEATURES
+from app.features import (
+    RIDGE_CATEGORICAL_FEATURES,
+    RIDGE_FEATURES,
+    RIDGE_NUMERIC_FEATURES,
+)
 
 TARGET = "price_pln"
 
-# Kolejność jest zgodna z ``MODEL_FEATURES`` w ``app/runtime.py``.
-NUMERIC_FEATURES = ["year", "mileage_km", "engine_cc", "engine_power_km"]
-CATEGORICAL_FEATURES = [
-    "make",
-    "model",
-    "fuel_type",
-    "gearbox",
-    "transmission",
-    "body_type",
-    "new_used",
-    "region",
-]
+# Zestaw cech modelu odniesienia Ridge. Model produkcyjny korzysta z
+# ``MODEL_FEATURES`` z ``app/features.py``.
+NUMERIC_FEATURES = list(RIDGE_NUMERIC_FEATURES)
+CATEGORICAL_FEATURES = list(RIDGE_CATEGORICAL_FEATURES)
 
-if NUMERIC_FEATURES + CATEGORICAL_FEATURES != MODEL_FEATURES:
-    raise RuntimeError("lista cech w app/modeling.py nie zgadza się z MODEL_FEATURES")
+if NUMERIC_FEATURES + CATEGORICAL_FEATURES != RIDGE_FEATURES:
+    raise RuntimeError("lista cech w app/modeling.py nie zgadza się z RIDGE_FEATURES")
 
-REQUIRED_COLUMNS = [TARGET, *MODEL_FEATURES]
+REQUIRED_COLUMNS = [TARGET, *RIDGE_FEATURES]
 
 
 def build_pipeline(
@@ -109,7 +106,7 @@ def compute_metrics(actual: np.ndarray, predicted: np.ndarray) -> dict[str, floa
 
 def point_predictions(pipeline: Pipeline, features: pd.DataFrame) -> np.ndarray:
     """Zwraca prognozy w PLN, przycinając teoretycznie niedodatnie wartości."""
-    predictions = np.expm1(pipeline.predict(features[MODEL_FEATURES].copy()))
+    predictions = np.expm1(pipeline.predict(features[RIDGE_FEATURES].copy()))
     return np.clip(predictions, 1.0, None)
 
 

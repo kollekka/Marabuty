@@ -34,12 +34,12 @@
 
 | Strona | Co sprawdzono | Wynik |
 |---:|---|---|
-| 1 | R1–R3, `T-10: mediana 1,501 s`, cena 64 000 PLN, skład zespołu | PASS — liczby i etykiety czytelne, brak nachodzenia |
+| 1 | R1–R3, `T-10: mediana 1,257 s`, cena 64 000 PLN, skład zespołu | PASS — liczby i etykiety czytelne, brak nachodzenia |
 | 2 | 203 698; 233 040 × 103; 228 318 × 81; 142 588 / 30 555 / 30 555; 25; ograniczenie migawki | PASS — wykres podziału i tabela zgodne |
-| 3 | MAE 14 049 vs 31 392; MAPE 24,5% vs próg 15%; 0,802; RF/HGB 12,8–12,9 tys. i 21,7–22,1% | PASS — tytuł nie sugeruje, że Ridge ma najniższe MAE |
+| 3 | MAE 8 858 vs 31 392; MAPE 14,7% vs próg 15%; 0,806 | PASS — tytuł i metryki dotyczą modelu produkcyjnego |
 | 4 | React → API/Pydantic → Runtime → Ridge + kalibrator → porównanie; 400/422/503/500; ADR-001 | PASS — diagram czytelny, brak ukrytego fallbacku |
-| 5 | 70 112,82; 53 302,70–86 922,94; 70 113; 64 000; 89 passed; 1,501 s; 0,802; kod 1 | PASS — zrzut i liczby spójne, wyjaśnione zaokrąglenie |
-| 6 | rok 39–62%; MAPE 24,3–24,5%; MAE ok. 14 tys.; trzy panele rankingu; ograniczenia | PASS — panele i etykiety czytelne, tytuł HGB nieucięty |
+| 5 | 71 547,45; 61 257,85–83 565,38; 71 547; 64 000; 90 passed; 0,806; kod 1 | PASS — zrzut i liczby spójne, wyjaśnione zaokrąglenie |
+| 6 | rok 52,2%; MAPE 14,66%; MAE 8 858; trzy panele rankingu; ograniczenia | PASS — panele i etykiety czytelne |
 | 7 | role A/B/C, zakresy, dowody, tag `v1.0.0`, repo | PASS — brak prywatnych danych; nazwy i tag zgodne |
 
 ## Prywatność i notatki

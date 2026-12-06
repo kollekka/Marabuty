@@ -22,8 +22,11 @@ data/
     sample-clean.csv               # wynik prepare_data.py, 25 x 81
     full-2026-11-01.csv            # docelowy pełny wynik, 228 318 x 81 (zadanie #6)
 models/
-  price-ridge.joblib               # pipeline + interval_calibrator
+  price-lightgbm.joblib            # model, kategorie + interval_calibrator
   manifest.json                    # wersja modelu i danych, parametry, cechy
+  experiments/
+    price-ridge.joblib             # historyczny model odniesienia Ridge
+    manifest-ridge.json            # manifest modelu Ridge
 results/
   lab4/                            # istniejące wyniki Lab 4
     comparison.csv
@@ -49,9 +52,9 @@ Manifest jest odpowiednikiem `run.json` dla treningu modelu: wiąże artefakt z 
 | `schema_version` | string | nie (proponowane) | Wersja kontraktu manifestu, np. `1.0`. |
 | `model_version` | string | tak | Niepusty, unikalny identyfikator wersji modelu. |
 | `data_version` | string | tak | Niepusty; wskazuje `DataSnapshot`, np. `otomoto-2026-11-01`. |
-| `method` | string | tak | Niepusty, np. `ridge_log_linear`. |
+| `method` | string | tak | Niepusty, np. `lightgbm_log_target`. |
 | `target_transform` | string | tak | Dokładnie `log1p`. |
-| `features` | array[string] | tak | Dokładnie kolejność `MODEL_FEATURES` z `app/runtime.py`. |
+| `features` | array[string] | tak | Dokładnie kolejność `MODEL_FEATURES` z `app/features.py`. |
 | `scope` | string | tak | Dokładnie `Używane`. |
 | `interval_method` | string | tak | Niepusty; metoda kalibracji przedziału. |
 | `interval_coverage` | number | tak | `0 < interval_coverage < 1`. |
@@ -68,43 +71,50 @@ Przykład:
 
 ```json
 {
-  "schema_version": "1.0",
-  "model_version": "ridge-used-v1",
+  "model_version": "lgbm-used-v1",
   "data_version": "otomoto-2026-11-01",
-  "method": "ridge_log_linear",
+  "method": "lightgbm_log_target",
   "target_transform": "log1p",
   "features": [
     "year",
     "mileage_km",
     "engine_cc",
     "engine_power_km",
+    "damaged",
+    "registered_pl",
+    "first_owner",
+    "no_accident",
+    "service_aso",
+    "imported",
     "make",
     "model",
     "fuel_type",
     "gearbox",
     "transmission",
     "body_type",
-    "new_used",
     "region"
   ],
   "scope": "Używane",
-  "interval_method": "residual_quantile",
-  "interval_coverage": 0.9,
-  "trained_at": "2026-11-09T12:00:00Z",
-  "training_rows": 228318,
-  "input_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "source_file": "data/full-2026-11-01.csv",
+  "interval_method": "split_conformal_mondrian_log_price_band",
+  "interval_coverage": 0.8,
+  "trained_at": "2026-12-06T20:24:56Z",
+  "training_rows": 142588,
+  "calibration_rows": 30555,
+  "test_rows": 30555,
+  "best_iteration": 2192,
+  "seed": 42,
+  "input_sha256": "AEE8C19F178AD105878B30C5BD36E6199396EB72B134B64DAB1C15429913D13F",
+  "source_file": "data/processed/full-2026-11-01.csv",
   "snapshot_date": "2026-11-01",
-  "row_count": 233040,
-  "column_count": 103,
-  "code_commit": "0000000"
+  "row_count": 203698,
+  "column_count": 81
 }
 ```
 
 Uwagi:
 
 - `schema_version`, `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count` i `code_commit` są metadanymi dodatkowymi; obecny `PredictionRuntime.from_files` ich nie wymaga. Walidacja tych pól w manifeście i plikach wynikowych należy do #11; runtime nie musi ich wymagać.
-- Przykładowe `interval_method` i `interval_coverage` pokazują format, a nie wybraną metodę. Metoda i pokrycie przedziału są przedmiotem #4.
+- `interval_method` i `interval_coverage` opisują rzeczywisty kalibrator modelu produkcyjnego: Mondrian split conformal w log-space z pokryciem 0,8.
 
 ## `results/runs/<data_version>/<run_id>/run.json`
 

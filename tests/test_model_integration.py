@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sklearn.linear_model import Ridge
 
-from app.interval import SplitConformalCalibrator
+from app.interval import MondrianLogConformalCalibrator, SplitConformalCalibrator
 from app.main import create_app
 from app.runtime import MODEL_FEATURES, PredictionRuntime
 
@@ -31,10 +31,10 @@ VALID_REQUEST = {
 
 
 def require_artifact() -> None:
-    if not (MODEL_DIR / "price-ridge.joblib").is_file() or not (
+    if not (MODEL_DIR / "price-lightgbm.joblib").is_file() or not (
         MODEL_DIR / "manifest.json"
     ).is_file():
-        pytest.skip("brak models/price-ridge.joblib lub models/manifest.json")
+        pytest.skip("brak models/price-lightgbm.joblib lub models/manifest.json")
 
 
 def test_real_artifact_matches_runtime_contract() -> None:
@@ -68,8 +68,8 @@ def test_predict_with_real_artifact_returns_estimate_interval_and_comparison() -
     assert body["asking_price_pln"] == VALID_REQUEST["asking_price_pln"]
     assert body["comparison"] == "around_estimate"
     assert body["currency"] == "PLN"
-    assert body["method"] == "ridge_log_linear"
-    assert body["model_version"] == "ridge-used-v1"
+    assert body["method"] == "lightgbm_log_target"
+    assert body["model_version"] == "lgbm-used-v1"
     assert body["data_version"] == "otomoto-2026-11-01"
 
 
@@ -92,7 +92,7 @@ def test_real_artifact_comparison_uses_interval_bounds() -> None:
 
 
 def write_artifact(tmp_path: Path, bundle: object, manifest: dict[str, object]) -> None:
-    joblib.dump(bundle, tmp_path / "price-ridge.joblib")
+    joblib.dump(bundle, tmp_path / "price-lightgbm.joblib")
     (tmp_path / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
     )
@@ -102,11 +102,11 @@ def valid_manifest(**overrides: object) -> dict[str, object]:
     manifest: dict[str, object] = {
         "model_version": "test-v1",
         "data_version": "test-data-v1",
-        "method": "ridge_log_linear",
+        "method": "lightgbm_log_target",
         "target_transform": "log1p",
         "features": list(MODEL_FEATURES),
         "scope": "Używane",
-        "interval_method": "split_conformal_abs_residual",
+        "interval_method": "split_conformal_mondrian_log_price_band",
         "interval_coverage": 0.8,
     }
     manifest.update(overrides)
@@ -150,5 +150,23 @@ def test_split_conformal_calibrator_contains_point_and_validates_input() -> None
     assert 0 < lower <= 195.0 <= upper
     with pytest.raises(ValueError):
         SplitConformalCalibrator.fit([100.0], [90.0], coverage=1.0)
+    with pytest.raises(ValueError):
+        calibrator.predict_interval(0.0, None)
+
+
+def test_mondrian_calibrator_uses_price_band_and_contains_point() -> None:
+    calibrator = MondrianLogConformalCalibrator.fit(
+        actual_pln=[9_000.0, 10_000.0, 50_000.0, 60_000.0, 150_000.0, 180_000.0],
+        predicted_pln=[10_000.0, 10_000.0, 55_000.0, 55_000.0, 160_000.0, 160_000.0],
+        coverage=0.8,
+        edges_pln=(15_000.0, 30_000.0, 60_000.0, 120_000.0),
+    )
+
+    lower_cheap, upper_cheap = calibrator.predict_interval(10_000.0, None)
+    lower_expensive, upper_expensive = calibrator.predict_interval(160_000.0, None)
+
+    assert 0 < lower_cheap <= 10_000.0 <= upper_cheap
+    assert 0 < lower_expensive <= 160_000.0 <= upper_expensive
+    assert (upper_cheap - lower_cheap) < (upper_expensive - lower_expensive)
     with pytest.raises(ValueError):
         calibrator.predict_interval(0.0, None)

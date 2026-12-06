@@ -18,21 +18,7 @@ from typing import Any, Protocol
 import joblib
 import pandas as pd
 
-
-MODEL_FEATURES = [
-    "year",
-    "mileage_km",
-    "engine_cc",
-    "engine_power_km",
-    "make",
-    "model",
-    "fuel_type",
-    "gearbox",
-    "transmission",
-    "body_type",
-    "new_used",
-    "region",
-]
+from app.features import CONDITION_FLAGS, MODEL_FEATURES, normalize_transmission
 
 
 class ModelNotReady(Exception):
@@ -79,10 +65,10 @@ class PredictionRuntime:
 
     @classmethod
     def from_files(cls, model_dir: Path) -> PredictionRuntime:
-        model_path = model_dir / "price-ridge.joblib"
+        model_path = model_dir / "price-lightgbm.joblib"
         manifest_path = model_dir / "manifest.json"
         if not model_path.is_file() or not manifest_path.is_file():
-            raise ModelNotReady("brak models/price-ridge.joblib lub models/manifest.json")
+            raise ModelNotReady("brak models/price-lightgbm.joblib lub models/manifest.json")
 
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -131,7 +117,14 @@ class PredictionRuntime:
         )
 
     def predict(self, vehicle_features: dict[str, object]) -> RuntimePrediction:
-        feature_values = {**vehicle_features, "new_used": "Używane"}
+        feature_values = {}
+        for feature in MODEL_FEATURES:
+            value = vehicle_features.get(feature)
+            if feature in CONDITION_FLAGS and value is None:
+                value = False
+            if feature == "transmission":
+                value = normalize_transmission(value)
+            feature_values[feature] = value
         feature_frame = pd.DataFrame([feature_values], columns=MODEL_FEATURES)
 
         try:

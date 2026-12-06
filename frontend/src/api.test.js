@@ -24,8 +24,8 @@ const VALID_RESPONSE = {
   asking_price_pln: 64000,
   comparison: "around_estimate",
   currency: "PLN",
-  method: "ridge_log_linear",
-  model_version: "ridge-used-2026-11-01",
+  method: "lightgbm_log_target",
+  model_version: "lgbm-used-v1",
   data_version: "otomoto-2026-11-01",
 };
 

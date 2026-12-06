@@ -1,9 +1,10 @@
-"""Trening artefaktu Ridge i kalibratora przedziału dla UC-01.
+"""Trening modelu odniesienia Ridge i kalibratora przedziału.
 
 Pipeline jest dopasowany na ``log1p(price_pln)`` i zapisuje prognozę w tej
 samej skali; ``app.runtime`` odwraca ją przez ``expm1``. Kalibrator przedziału
 jest dopasowany na osobnym zbiorze kalibracyjnym, więc nie widzi zbioru
-testowego. Zestaw i kolejność cech pochodzą z ``app.runtime.MODEL_FEATURES``.
+testowego. Zestaw i kolejność cech pochodzą z ``app.features.RIDGE_FEATURES``.
+Model produkcyjny LightGBM jest trenowany w ``src/production_model.py``.
 """
 
 from __future__ import annotations
@@ -21,14 +22,14 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from app.interval import SplitConformalCalibrator
-from app.runtime import MODEL_FEATURES
+from app.features import RIDGE_FEATURES
 
 from src.data_loader import DataValidationError
 
 TARGET = "price_pln"
 
 NUMERIC_FEATURES = ["year", "mileage_km", "engine_cc", "engine_power_km"]
-CATEGORICAL_FEATURES = [feature for feature in MODEL_FEATURES if feature not in NUMERIC_FEATURES]
+CATEGORICAL_FEATURES = [feature for feature in RIDGE_FEATURES if feature not in NUMERIC_FEATURES]
 
 MIN_ROWS = 20
 
@@ -81,7 +82,7 @@ def build_pipeline(alpha: float = 1.0) -> Pipeline:
 
 def validate_training_frame(df: pd.DataFrame) -> pd.DataFrame:
     missing_columns = [
-        column for column in [TARGET, *MODEL_FEATURES] if column not in df.columns
+        column for column in [TARGET, *RIDGE_FEATURES] if column not in df.columns
     ]
     if missing_columns:
         raise DataValidationError(f"Brak kolumn do treningu: {', '.join(missing_columns)}")
@@ -176,11 +177,11 @@ def train_bundle(
 
     pipeline = build_pipeline(alpha=alpha)
     pipeline.fit(
-        train[MODEL_FEATURES],
+        train[RIDGE_FEATURES],
         np.log1p(train[TARGET].to_numpy(dtype=float)),
     )
 
-    calibration_predictions = np.expm1(pipeline.predict(calibration[MODEL_FEATURES]))
+    calibration_predictions = np.expm1(pipeline.predict(calibration[RIDGE_FEATURES]))
     calibration_predictions = np.clip(calibration_predictions, 1.0, None)
     calibrator = SplitConformalCalibrator.fit(
         calibration[TARGET].to_numpy(dtype=float),
@@ -188,13 +189,13 @@ def train_bundle(
         coverage=coverage,
     )
 
-    test_predictions = np.expm1(pipeline.predict(test[MODEL_FEATURES]))
+    test_predictions = np.expm1(pipeline.predict(test[RIDGE_FEATURES]))
     test_predictions = np.clip(test_predictions, 1.0, None)
     actual = test[TARGET].to_numpy(dtype=float)
 
     metrics = regression_metrics(actual, test_predictions)
     interval_predictions = np.array(
-        [calibrator.predict_interval(value, test[MODEL_FEATURES]) for value in test_predictions]
+        [calibrator.predict_interval(value, test[RIDGE_FEATURES]) for value in test_predictions]
     )
     covered = (actual >= interval_predictions[:, 0]) & (actual <= interval_predictions[:, 1])
     metrics["interval_coverage_empirical"] = float(np.mean(covered))

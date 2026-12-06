@@ -1,0 +1,58 @@
+{
+  "model_version": "ridge-used-v1",
+  "data_version": "otomoto-2026-11-01",
+  "method": "ridge_log_linear",
+  "target_transform": "log1p",
+  "features": [
+    "year",
+    "mileage_km",
+    "engine_cc",
+    "engine_power_km",
+    "make",
+    "model",
+    "fuel_type",
+    "gearbox",
+    "transmission",
+    "body_type",
+    "new_used",
+    "region"
+  ],
+  "scope": "Używane",
+  "interval_method": "split_conformal_abs_residual",
+  "interval_coverage": 0.8,
+  "trained_at": "2026-11-29T18:53:43Z",
+  "training_rows": 142588,
+  "calibration_rows": 30555,
+  "test_rows": 30555,
+  "alpha": 1.0,
+  "seed": 42,
+  "numeric_features": [
+    "year",
+    "mileage_km",
+    "engine_cc",
+    "engine_power_km"
+  ],
+  "categorical_features": [
+    "make",
+    "model",
+    "fuel_type",
+    "gearbox",
+    "transmission",
+    "body_type",
+    "new_used",
+    "region"
+  ],
+  "source_file": "data\\processed\\full-2026-11-01.csv",
+  "input_sha256": "383ACA4D448CB2E7B73EC54A7EF123D678E66F6C3B168A3EAE6498292DB9ED55",
+  "snapshot_date": "2026-11-01",
+  "row_count": 203698,
+  "column_count": 81,
+  "metrics": {
+    "mae_pln": 14274.894451121343,
+    "rmse_pln": 38889.936027357755,
+    "r2": 0.8425648872814104,
+    "mape_pct": 24.318778599241593,
+    "interval_coverage_empirical": 0.8023236786123384,
+    "interval_mean_width_pln": 33046.70996448795
+  }
+}

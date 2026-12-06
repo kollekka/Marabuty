@@ -10,8 +10,23 @@ export const FIELD_LABELS = {
   transmission: "Napęd",
   body_type: "Typ nadwozia",
   region: "Województwo",
+  damaged: "Uszkodzony",
+  registered_pl: "Zarejestrowany w Polsce",
+  first_owner: "Pierwszy właściciel",
+  no_accident: "Bezwypadkowy",
+  service_aso: "Serwisowany w ASO",
+  imported: "Importowany",
   asking_price_pln: "Cena ofertowa (PLN)",
 };
+
+export const TRI_STATE_FIELDS = [
+  "damaged",
+  "no_accident",
+  "service_aso",
+  "first_owner",
+  "registered_pl",
+  "imported",
+];
 
 export const INITIAL_FORM = {
   make: "",
@@ -25,6 +40,12 @@ export const INITIAL_FORM = {
   transmission: "",
   body_type: "",
   region: "",
+  damaged: "unknown",
+  no_accident: "unknown",
+  service_aso: "unknown",
+  first_owner: "unknown",
+  registered_pl: "unknown",
+  imported: "unknown",
   asking_price_pln: "",
 };
 
@@ -113,6 +134,17 @@ export function validateForm(values) {
     errors.gearbox = "Wybierz wartość z listy.";
   } else {
     payload.gearbox = gearbox || null;
+  }
+
+  for (const field of TRI_STATE_FIELDS) {
+    const value = String(values[field] ?? "unknown");
+    if (value === "yes") {
+      payload[field] = true;
+    } else if (value === "no") {
+      payload[field] = false;
+    } else {
+      payload[field] = null;
+    }
   }
 
   if (empty(values.asking_price_pln)) {

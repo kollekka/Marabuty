@@ -117,6 +117,40 @@ function TextInput({ id, name, value, onChange, error, ...props }) {
   );
 }
 
+const TRI_STATE_OPTIONS = [
+  { value: "unknown", label: "Nie wiem" },
+  { value: "yes", label: "Tak" },
+  { value: "no", label: "Nie" },
+];
+
+function TriStateField({ name, label, value, onChange, hint }) {
+  return (
+    <fieldset className="tri-state">
+      <legend>{label}</legend>
+      <div className="tri-state__options">
+        {TRI_STATE_OPTIONS.map((option) => (
+          <label
+            key={option.value}
+            className={`tri-state__option${
+              value === option.value ? " tri-state__option--selected" : ""
+            }`}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={onChange}
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {hint ? <p className="hint">{hint}</p> : null}
+    </fieldset>
+  );
+}
+
 function ResultCard({ result }) {
   const comparison = COMPARISON_LABELS[result.comparison];
   return (
@@ -508,6 +542,54 @@ export default function App() {
                   label="Województwa"
                 />
               </Field>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>
+              Stan i historia <span>(opcjonalne)</span>
+            </legend>
+            <p className="section-note">
+              Nie wiesz? Zostaw „Nie wiem” — model nie zakłada wtedy żadnej z
+              tych cech. Odpowiedzi „Tak” i „Nie” dotyczą deklaracji z ogłoszenia.
+            </p>
+            <div className="grid grid--tri-state">
+              <TriStateField
+                name="damaged"
+                label="Uszkodzony"
+                value={form.damaged}
+                onChange={handleChange}
+              />
+              <TriStateField
+                name="no_accident"
+                label="Bezwypadkowy"
+                value={form.no_accident}
+                onChange={handleChange}
+              />
+              <TriStateField
+                name="service_aso"
+                label="Serwisowany w ASO"
+                value={form.service_aso}
+                onChange={handleChange}
+              />
+              <TriStateField
+                name="first_owner"
+                label="Pierwszy właściciel"
+                value={form.first_owner}
+                onChange={handleChange}
+              />
+              <TriStateField
+                name="registered_pl"
+                label="Zarejestrowany w Polsce"
+                value={form.registered_pl}
+                onChange={handleChange}
+              />
+              <TriStateField
+                name="imported"
+                label="Importowany"
+                value={form.imported}
+                onChange={handleChange}
+              />
             </div>
           </fieldset>
 

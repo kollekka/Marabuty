@@ -22,13 +22,13 @@ class FakeCalibrator:
         return (point_prediction_pln - 5_500, point_prediction_pln + 6_500)
 
 
-def test_runtime_inverts_log_target_and_adds_used_car_feature() -> None:
+def test_runtime_inverts_log_target_and_uses_model_feature_contract() -> None:
     pipeline = FakePipeline(math.log1p(62_500))
     runtime = PredictionRuntime(
         pipeline,
         FakeCalibrator(),
-        method="ridge_log_linear",
-        model_version="ridge-used-test",
+        method="lightgbm_log_target",
+        model_version="lgbm-used-test",
         data_version="test-data-v1",
     )
 
@@ -52,7 +52,8 @@ def test_runtime_inverts_log_target_and_adds_used_car_feature() -> None:
     assert prediction.lower_pln == pytest.approx(57_000)
     assert prediction.upper_pln == pytest.approx(69_000)
     assert list(pipeline.received_frame.columns) == MODEL_FEATURES
-    assert pipeline.received_frame.loc[0, "new_used"] == "Używane"
+    assert not bool(pipeline.received_frame.loc[0, "damaged"])
+    assert pipeline.received_frame.loc[0, "transmission"] == "Na przednie koła"
 
 
 def test_runtime_rejects_interval_that_does_not_contain_prediction() -> None:

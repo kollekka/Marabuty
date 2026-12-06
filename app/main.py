@@ -97,7 +97,6 @@ def create_app(model_dir: Path | None = None) -> FastAPI:
         runtime: PredictionRuntime = Depends(get_prediction_runtime),
     ) -> PredictResponse:
         vehicle_features: dict[str, Any] = payload.model_dump(exclude={"asking_price_pln"})
-        vehicle_features["new_used"] = "Używane"
         try:
             prediction = runtime.predict(vehicle_features)
         except PredictionFailure as error:

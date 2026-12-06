@@ -57,7 +57,7 @@ błędzie.
 | Identyfikatory | `model_version`, `data_version`, `method`, `interval_method` to niepuste napisy |
 | `target_transform` | dokładnie `log1p` |
 | `scope` | dokładnie `Używane` |
-| `features` | lista napisów dokładnie w kolejności `MODEL_FEATURES` z `app/runtime.py` |
+| `features` | lista napisów dokładnie w kolejności `MODEL_FEATURES` z `app/features.py` |
 | `interval_coverage` | skończona liczba w `(0, 1)`, bez `bool` |
 | Pola opcjonalne | `schema_version`, `source_file`, `code_commit` jako niepuste napisy; `trained_at` i `snapshot_date` jako poprawne daty |
 | Liczby wierszy | `training_rows`, `calibration_rows`, `test_rows`, `row_count`, `column_count` dodatnie i całkowite |
@@ -102,7 +102,7 @@ skrypty można uruchomić razem.
 
 | Sprawdzenie | Reguła |
 |---|---|
-| Wymagane kolumny | `id`, `created_at`, cechy z `MODEL_FEATURES`, `price_pln`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `city`, `region` |
+| Wymagane kolumny | `id`, `created_at`, cechy z `MODEL_FEATURES`, `price_pln`, `new_used`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `city`, `region` |
 | `id` | niepuste i unikalne |
 | Braki | brak braków w komórkach |
 | Typy | kolumny liczbowe skończone i całkowite tam, gdzie mają sens |

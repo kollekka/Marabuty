@@ -223,6 +223,59 @@ select:focus {
   font-weight: 600;
 }
 
+.grid--tri-state {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tri-state {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tri-state legend {
+  margin-bottom: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.tri-state__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tri-state__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffefa;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tri-state__option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tri-state__option--selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
 .suggestions {
   display: flex;
   flex-wrap: wrap;
