@@ -54,51 +54,16 @@ function money(value) {
   return currency.format(value);
 }
 
-function Field({ label, htmlFor, error, hint, children }) {
+function Field({ label, htmlFor, error, wide = false, children }) {
   return (
-    <div className={`field${error ? " field--error" : ""}`}>
+    <div className={`field${wide ? " field--wide" : ""}${error ? " field--error" : ""}`}>
       <label htmlFor={htmlFor}>{label}</label>
       {children}
-      {hint && !error ? <p className="hint">{hint}</p> : null}
       {error ? (
         <p className="field-error" id={`${htmlFor}-error`} role="alert">
           {error}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-function SuggestionChips({ options, value, onSelect, label = "Podpowiedzi" }) {
-  const [expanded, setExpanded] = useState(false);
-  const filtered = options.filter((option) => option !== value);
-  if (filtered.length === 0) return null;
-
-  const visible = expanded ? filtered : filtered.slice(0, 8);
-  return (
-    <div className="suggestions">
-      <span className="suggestions__label">{label}:</span>
-      <div className="suggestions__items">
-        {visible.map((option) => (
-          <button
-            key={option}
-            className="chip"
-            type="button"
-            onClick={() => onSelect(option)}
-          >
-            {option}
-          </button>
-        ))}
-        {filtered.length > 8 ? (
-          <button
-            className="chip chip--more"
-            type="button"
-            onClick={() => setExpanded((current) => !current)}
-          >
-            {expanded ? "mniej" : `+${filtered.length - 8} więcej`}
-          </button>
-        ) : null}
-      </div>
     </div>
   );
 }
@@ -117,46 +82,97 @@ function TextInput({ id, name, value, onChange, error, ...props }) {
   );
 }
 
+function SelectInput({ id, name, value, onChange, error, options, emptyLabel = "Nie podano" }) {
+  return (
+    <select
+      id={id}
+      name={name}
+      value={value}
+      onChange={onChange}
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${id}-error` : undefined}
+    >
+      <option value="">{emptyLabel}</option>
+      {options.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function clamp(value, minimum, maximum) {
+  return Math.min(Math.max(value, minimum), maximum);
+}
+
+function RangeBar({ lower, upper, estimate, asking }) {
+  const span = upper - lower || 1;
+  const estimatePosition = clamp(((estimate - lower) / span) * 100, 2, 98);
+  const askingPosition = clamp(((asking - lower) / span) * 100, 2, 98);
+
+  return (
+    <div className="range">
+      <div
+        className="range__track"
+        aria-label={`Przedział prognozy od ${money(lower)} do ${money(upper)}. Prognoza ${money(
+          estimate
+        )}. Cena ofertowa ${money(asking)}.`}
+      >
+        <span className="range__interval" />
+        <span className="range__estimate" style={{ left: `${estimatePosition}%` }} />
+        <span className="range__offer" style={{ left: `${askingPosition}%` }}>
+          <span className="range__offer-mark" />
+        </span>
+      </div>
+      <div className="range__scale">
+        <span>{money(lower)}</span>
+        <span>{money(upper)}</span>
+      </div>
+      <div className="range__legend">
+        <span>
+          <i className="range__key range__key--model" aria-hidden="true" />
+          Prognoza modelu
+        </span>
+        <span>
+          <i className="range__key range__key--offer" aria-hidden="true" />
+          Cena ofertowa
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function ResultCard({ result }) {
   const comparison = COMPARISON_LABELS[result.comparison];
   return (
     <section className="result" aria-live="polite" aria-labelledby="result-title">
-      <div className="result__top">
-        <div>
-          <p className="eyebrow">Prognozowana cena rynkowa</p>
-          <p className="result__price" id="result-title">
-            {money(result.estimated_price_pln)}
-          </p>
-          <p className="result__interval">
-            Przedział: {money(result.prediction_interval_pln.lower)} –{" "}
-            {money(result.prediction_interval_pln.upper)}
-          </p>
-        </div>
-        <span className={`badge badge--${comparison.tone}`}>{comparison.label}</span>
-      </div>
+      <p className="eyebrow">Prognozowana cena</p>
+      <p className="result__price" id="result-title">
+        {money(result.estimated_price_pln)}
+      </p>
+      <p className="result__interval">
+        Przedział: {money(result.prediction_interval_pln.lower)} –{" "}
+        {money(result.prediction_interval_pln.upper)}
+      </p>
+
+      <RangeBar
+        lower={result.prediction_interval_pln.lower}
+        upper={result.prediction_interval_pln.upper}
+        estimate={result.estimated_price_pln}
+        asking={result.asking_price_pln}
+      />
 
       <div className="result__offer">
         <div>
           <p className="eyebrow">Cena ofertowa</p>
           <p className="result__offer-price">{money(result.asking_price_pln)}</p>
         </div>
-        <p className="result__description">{comparison.description}</p>
+        <div className="result__verdict">
+          <p className="result__verdict-label">{comparison.label}</p>
+          <p className="result__description">{comparison.description}</p>
+        </div>
       </div>
-
-      <dl className="result__meta">
-        <div>
-          <dt>Metoda</dt>
-          <dd>{result.method}</dd>
-        </div>
-        <div>
-          <dt>Wersja modelu</dt>
-          <dd>{result.model_version}</dd>
-        </div>
-        <div>
-          <dt>Wersja danych</dt>
-          <dd>{result.data_version}</dd>
-        </div>
-      </dl>
     </section>
   );
 }
@@ -180,16 +196,6 @@ export default function App() {
 
   function handleChange(event) {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
-    setErrors((current) => {
-      if (!current[name]) return current;
-      const next = { ...current };
-      delete next[name];
-      return next;
-    });
-  }
-
-  function selectSuggestion(name, value) {
     setForm((current) => ({ ...current, [name]: value }));
     setErrors((current) => {
       if (!current[name]) return current;
@@ -234,81 +240,40 @@ export default function App() {
 
   return (
     <div className="page">
-      <header className="hero">
-        <p className="eyebrow">Marabuty · projekt informatyczny</p>
-        <h1>Ile naprawdę jest warte to auto?</h1>
-        <p className="hero__lead">
-          Wpisz parametry używanego samochodu i cenę z ogłoszenia. Otrzymasz
-          orientacyjną cenę rynkową, przedział niepewności oraz ocenę, czy oferta
-          jest poniżej, w granicach czy powyżej prognozy.
-        </p>
+      <header className="view-header">
+        <h1>Wycena pojazdu</h1>
       </header>
 
       <main className="layout">
-        <form className="card form" onSubmit={handleSubmit} noValidate>
-          <div className="card__heading">
-            <div>
-              <h2>Dane pojazdu</h2>
-              <p>Wycena dotyczy wyłącznie samochodów używanych.</p>
-            </div>
-            <span className="pill">UC-01</span>
-          </div>
-
+        <form className="form-panel" onSubmit={handleSubmit} noValidate>
           <fieldset>
-            <legend>Podstawowe informacje</legend>
+            <legend>Dane podstawowe</legend>
             <div className="grid">
-              <Field
-                label="Marka"
-                htmlFor="make"
-                error={errors.make}
-                hint="Zacznij pisać lub wybierz z listy, np. Toyota."
-              >
+              <Field label="Marka" htmlFor="make" error={errors.make}>
                 <TextInput
                   id="make"
                   name="make"
                   value={form.make}
                   onChange={handleChange}
                   error={errors.make}
-                  placeholder="np. Toyota"
+                  placeholder="Toyota"
                   autoComplete="off"
                   list="make-suggestions"
                 />
-                <SuggestionChips
-                  options={MAKE_SUGGESTIONS}
-                  value={form.make}
-                  onSelect={(value) => selectSuggestion("make", value)}
-                  label="Popularne marki"
-                />
               </Field>
-              <Field
-                label="Model"
-                htmlFor="model"
-                error={errors.model}
-                hint="Nazwa modelu z ogłoszenia, np. Corolla. Wersję możesz pominąć."
-              >
+              <Field label="Model" htmlFor="model" error={errors.model}>
                 <TextInput
                   id="model"
                   name="model"
                   value={form.model}
                   onChange={handleChange}
                   error={errors.model}
-                  placeholder="np. Corolla"
+                  placeholder="Corolla"
                   autoComplete="off"
                   list="model-suggestions"
                 />
-                <SuggestionChips
-                  options={modelsForMake(form.make)}
-                  value={form.model}
-                  onSelect={(value) => selectSuggestion("model", value)}
-                  label="Popularne modele"
-                />
               </Field>
-              <Field
-                label="Rok produkcji"
-                htmlFor="year"
-                error={errors.year}
-                hint="1950–2027"
-              >
+              <Field label="Rok produkcji" htmlFor="year" error={errors.year}>
                 <TextInput
                   id="year"
                   name="year"
@@ -323,12 +288,7 @@ export default function App() {
                   placeholder="2020"
                 />
               </Field>
-              <Field
-                label="Przebieg (km)"
-                htmlFor="mileage_km"
-                error={errors.mileage_km}
-                hint="0–2 000 000 km"
-              >
+              <Field label="Przebieg (km)" htmlFor="mileage_km" error={errors.mileage_km}>
                 <TextInput
                   id="mileage_km"
                   name="mileage_km"
@@ -347,19 +307,9 @@ export default function App() {
           </fieldset>
 
           <fieldset>
-            <legend>Dane techniczne <span>(opcjonalne)</span></legend>
-            <p className="section-note">
-              Nie znasz wartości? Zostaw pole puste — model uzupełni brak na
-              podstawie pozostałych danych. Każde dodatkowe pole poprawia
-              dokładność wyceny.
-            </p>
+            <legend>Dane techniczne</legend>
             <div className="grid">
-              <Field
-                label="Pojemność silnika (cm³)"
-                htmlFor="engine_cc"
-                error={errors.engine_cc}
-                hint="Z dowodu rejestracyjnego, 500–8 000."
-              >
+              <Field label="Pojemność (cm³)" htmlFor="engine_cc" error={errors.engine_cc}>
                 <TextInput
                   id="engine_cc"
                   name="engine_cc"
@@ -374,12 +324,7 @@ export default function App() {
                   placeholder="1798"
                 />
               </Field>
-              <Field
-                label="Moc silnika (KM)"
-                htmlFor="engine_power_km"
-                error={errors.engine_power_km}
-                hint="W koniach mechanicznych, 20–2 000."
-              >
+              <Field label="Moc (KM)" htmlFor="engine_power_km" error={errors.engine_power_km}>
                 <TextInput
                   id="engine_power_km"
                   name="engine_power_km"
@@ -394,118 +339,54 @@ export default function App() {
                   placeholder="122"
                 />
               </Field>
-              <Field
-                label="Rodzaj paliwa"
-                htmlFor="fuel_type"
-                error={errors.fuel_type}
-                hint="Wybierz z listy lub wpisz własną nazwę."
-              >
-                <TextInput
+              <Field label="Paliwo" htmlFor="fuel_type" error={errors.fuel_type}>
+                <SelectInput
                   id="fuel_type"
                   name="fuel_type"
                   value={form.fuel_type}
                   onChange={handleChange}
                   error={errors.fuel_type}
-                  placeholder="np. Benzyna"
-                  autoComplete="off"
-                  list="fuel-suggestions"
-                />
-                <SuggestionChips
                   options={FUEL_SUGGESTIONS}
-                  value={form.fuel_type}
-                  onSelect={(value) => selectSuggestion("fuel_type", value)}
-                  label="Najczęstsze paliwa"
                 />
               </Field>
-              <Field
-                label="Skrzynia biegów"
-                htmlFor="gearbox"
-                error={errors.gearbox}
-                hint="Jeśli nie wiesz, pozostaw „Nie podano”."
-              >
-                <select
+              <Field label="Skrzynia" htmlFor="gearbox" error={errors.gearbox}>
+                <SelectInput
                   id="gearbox"
                   name="gearbox"
                   value={form.gearbox}
                   onChange={handleChange}
-                  aria-invalid={Boolean(errors.gearbox)}
-                  aria-describedby={errors.gearbox ? "gearbox-error" : undefined}
-                >
-                  <option value="">Nie podano</option>
-                  {GEARBOX_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
+                  error={errors.gearbox}
+                  options={GEARBOX_OPTIONS}
+                />
               </Field>
-              <Field
-                label="Napęd"
-                htmlFor="transmission"
-                error={errors.transmission}
-                hint="np. Na przednie koła albo 4x4 (stały)."
-              >
-                <TextInput
+              <Field label="Napęd" htmlFor="transmission" error={errors.transmission}>
+                <SelectInput
                   id="transmission"
                   name="transmission"
                   value={form.transmission}
                   onChange={handleChange}
                   error={errors.transmission}
-                  placeholder="np. Na przednie koła"
-                  autoComplete="off"
-                  list="transmission-suggestions"
-                />
-                <SuggestionChips
                   options={TRANSMISSION_SUGGESTIONS}
-                  value={form.transmission}
-                  onSelect={(value) => selectSuggestion("transmission", value)}
-                  label="Rodzaje napędu"
                 />
               </Field>
-              <Field
-                label="Typ nadwozia"
-                htmlFor="body_type"
-                error={errors.body_type}
-                hint="np. Hatchback, Kombi, SUV."
-              >
-                <TextInput
+              <Field label="Nadwozie" htmlFor="body_type" error={errors.body_type}>
+                <SelectInput
                   id="body_type"
                   name="body_type"
                   value={form.body_type}
                   onChange={handleChange}
                   error={errors.body_type}
-                  placeholder="np. Hatchback"
-                  autoComplete="off"
-                  list="body-type-suggestions"
-                />
-                <SuggestionChips
                   options={BODY_TYPE_SUGGESTIONS}
-                  value={form.body_type}
-                  onSelect={(value) => selectSuggestion("body_type", value)}
-                  label="Typy nadwozia"
                 />
               </Field>
-              <Field
-                label="Województwo"
-                htmlFor="region"
-                error={errors.region}
-                hint="Region z ogłoszenia; lista zawiera polskie województwa."
-              >
-                <TextInput
+              <Field label="Województwo" htmlFor="region" error={errors.region} wide>
+                <SelectInput
                   id="region"
                   name="region"
                   value={form.region}
                   onChange={handleChange}
                   error={errors.region}
-                  placeholder="np. Mazowieckie"
-                  autoComplete="off"
-                  list="region-suggestions"
-                />
-                <SuggestionChips
                   options={REGION_SUGGESTIONS}
-                  value={form.region}
-                  onSelect={(value) => selectSuggestion("region", value)}
-                  label="Województwa"
                 />
               </Field>
             </div>
@@ -518,7 +399,7 @@ export default function App() {
                 label="Cena ofertowa (PLN)"
                 htmlFor="asking_price_pln"
                 error={errors.asking_price_pln}
-                hint="Cena z ogłoszenia, 1 000–5 000 000 PLN."
+                wide
               >
                 <TextInput
                   id="asking_price_pln"
@@ -539,7 +420,7 @@ export default function App() {
 
           <div className="actions">
             <button className="button button--primary" type="submit" disabled={loading}>
-              {loading ? "Obliczam…" : "Wyceń samochód"}
+              {loading ? "Obliczanie…" : "Wyceń"}
             </button>
             <button
               className="button button--ghost"
@@ -547,7 +428,7 @@ export default function App() {
               onClick={handleReset}
               disabled={loading}
             >
-              Wyczyść formularz
+              Wyczyść
             </button>
           </div>
 
@@ -561,56 +442,27 @@ export default function App() {
               <option key={option} value={option} />
             ))}
           </datalist>
-          <datalist id="fuel-suggestions">
-            {FUEL_SUGGESTIONS.map((option) => (
-              <option key={option} value={option} />
-            ))}
-          </datalist>
-          <datalist id="transmission-suggestions">
-            {TRANSMISSION_SUGGESTIONS.map((option) => (
-              <option key={option} value={option} />
-            ))}
-          </datalist>
-          <datalist id="body-type-suggestions">
-            {BODY_TYPE_SUGGESTIONS.map((option) => (
-              <option key={option} value={option} />
-            ))}
-          </datalist>
-          <datalist id="region-suggestions">
-            {REGION_SUGGESTIONS.map((option) => (
-              <option key={option} value={option} />
-            ))}
-          </datalist>
         </form>
 
-        <aside className="side" aria-live="polite">
+        <aside className="result-panel" aria-live="polite">
           {requestError ? <ErrorPanel error={requestError} /> : null}
           {result ? <ResultCard result={result} /> : null}
           {!result && !requestError ? (
             <div className="placeholder">
-              <p className="eyebrow">Wynik wyceny</p>
-              <h2>Tu pojawi się prognoza</h2>
-              <p>
-                Wypełnij formularz i dodaj cenę ofertową. Model zwróci cenę w PLN,
-                przedział niepewności i ocenę oferty. Aplikacja nie zapisuje historii
-                wycen ani danych osobowych.
-              </p>
+              <h2>Brak wyniku</h2>
+              <p>Wypełnij formularz, aby zobaczyć wycenę.</p>
             </div>
           ) : null}
           {loading ? (
             <div className="loading" role="status">
               <span className="spinner" aria-hidden="true" />
-              Trwa obliczanie wyceny…
+              Obliczanie…
             </div>
           ) : null}
         </aside>
       </main>
 
       <footer className="footer">
-        <p>
-          Prognoza dotyczy cen ofertowych z jednej migawki rynku i nie jest wyceną
-          transakcyjną ani poradą inwestycyjną.
-        </p>
       </footer>
     </div>
   );
