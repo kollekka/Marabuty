@@ -27,22 +27,15 @@ import pandas as pd
 DATE_COLUMN = "created_at"
 
 # Cechy wymagane przez API oraz cel uczenia i klucze wiersza.
-MODEL_FEATURES = [
-    "year",
-    "mileage_km",
-    "engine_cc",
-    "engine_power_km",
-    "make",
-    "model",
-    "fuel_type",
-    "gearbox",
-    "transmission",
-    "body_type",
-    "new_used",
-    "region",
-]
+from app.features import MODEL_FEATURES  # noqa: E402
 
-REQUIRED_COLUMNS = ["id", DATE_COLUMN, "price_pln", *MODEL_FEATURES]
+REQUIRED_COLUMNS = [
+    "id",
+    DATE_COLUMN,
+    "price_pln",
+    "new_used",
+    *MODEL_FEATURES,
+]
 
 NUMERIC_COLUMNS = [
     "year",

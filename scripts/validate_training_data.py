@@ -7,8 +7,8 @@ błędny plik zatrzymuje trening, zanim powstanie artefakt modelu.
 
 Sprawdzane reguły:
 
-- dokładnie kolumny ``MODEL_FEATURES`` + ``price_pln`` (opcjonalnie
-  ``created_at``, jeśli ma być kontrolowana chronologia),
+- dokładnie kolumny ``MODEL_FEATURES`` + ``price_pln`` + ``new_used``
+  (opcjonalnie ``created_at``, jeśli ma być kontrolowana chronologia),
 - brak braków w wymaganych kolumnach,
 - skończoność liczb i zakresy: ``year`` 1950-2027,
   ``mileage_km`` 0-2 000 000, ``engine_cc`` 500-8 000,
@@ -34,10 +34,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.runtime import MODEL_FEATURES  # noqa: E402
+from app.features import CONDITION_FLAGS, MODEL_FEATURES  # noqa: E402
 
 TARGET = "price_pln"
-REQUIRED_COLUMNS = [*MODEL_FEATURES, TARGET]
+REQUIRED_COLUMNS = [*MODEL_FEATURES, TARGET, "new_used"]
 OPTIONAL_COLUMNS = ["created_at"]
 USED_LABEL = "Używane"
 
@@ -142,7 +142,7 @@ def validate_training_data(
         if extra:
             raise TrainingDataError(
                 f"Nadmiarowe kolumny: {_column_list(extra)}. "
-                "Walidator przyjmuje wyłącznie MODEL_FEATURES + price_pln "
+                "Walidator przyjmuje wyłącznie MODEL_FEATURES + price_pln + new_used "
                 "(opcjonalnie created_at)."
             )
 
@@ -182,6 +182,15 @@ def validate_training_data(
             f"Kolumna {TARGET}: cena musi być dodatnia "
             f"(przykłady: {_examples(df[TARGET], non_positive)})."
         )
+
+    for column in CONDITION_FLAGS:
+        values = pd.to_numeric(df[column], errors="coerce")
+        invalid_flags = ~values.isin([0, 1])
+        if bool(invalid_flags.any()):
+            raise TrainingDataError(
+                f"Kolumna {column}: wymagane wartości 0/1 "
+                f"(przykłady: {_examples(df[column], invalid_flags)})."
+            )
 
     invalid_scope = df["new_used"].astype(str).str.strip().ne(USED_LABEL)
     if bool(invalid_scope.any()):

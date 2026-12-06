@@ -17,7 +17,7 @@ Model obejmuje dwa rodzaje obiektów:
 | `Listing` | Jedno ogłoszenie samochodu z migawki Otomoto. | `id` | trwały | `data/full-2026-11-01.csv`, `data/raw/sample.csv` |
 | `ProcessedListing` | Jeden oczyszczony wiersz ogłoszenia, bez nowych pól. | `id` | trwały, odtwarzalny | `data/processed/sample-clean.csv` |
 | `ModelManifest` | Jedna wersja modelu i danych treningowych. | `model_version` | trwały | `models/manifest.json` |
-| `ModelBundle` | Jeden artefakt modelu: pipeline i kalibrator przedziału. | `model_version` | trwały | `models/price-ridge.joblib` |
+| `ModelBundle` | Jeden artefakt modelu: LightGBM, mapa kategorii i kalibrator przedziału. | `model_version` | trwały | `models/price-lightgbm.joblib` |
 | `EvaluationRun` | Jedno uruchomienie analizy porównawczej. | `run_id` | docelowo trwały | `results/runs/<data_version>/<run_id>/run.json` |
 | `EvaluationResult` | Wynik jednej metody w jednym uruchomieniu. | `(run_id, method)` | trwały | `results/lab4/comparison.csv` |
 | `TestObservation` | Jedna obserwacja testowa w jednym uruchomieniu. | `(run_id, row_index)` | trwały | `results/lab4/observations.csv` |
@@ -77,6 +77,12 @@ erDiagram
         int mileage_km
         int price_pln
         string new_used
+        boolean damaged
+        boolean registered_pl
+        boolean first_owner
+        boolean no_accident
+        boolean service_aso
+        boolean imported
     }
 
     PROCESSED_LISTING {
@@ -87,6 +93,12 @@ erDiagram
         int mileage_km
         int price_pln
         string new_used
+        boolean damaged
+        boolean registered_pl
+        boolean first_owner
+        boolean no_accident
+        boolean service_aso
+        boolean imported
     }
 
     MODEL_MANIFEST {
@@ -149,15 +161,16 @@ Uwagi do ERD:
 
 - `data_version` **nie jest kolumną** plików CSV. Przynależność wierszy do migawki wynika z nazwy i pochodzenia pliku oraz z metadanych w manifeście/`run.json`. Dlatego `LISTING` i `PROCESSED_LISTING` nie mają atrybutu `data_version`, a relacja z `DATA_SNAPSHOT` jest logiczna.
 - W plikach `comparison.csv` i `observations.csv` klucz jest lokalny: `(split, method)` oraz `(split, row_index)`. Klucz logiczny `(run_id, method)` i `(run_id, row_index)` wynika z katalogu runu, bo pliki Lab 4 nie zawierają `run_id`.
-- `MODEL_BUNDLE` nie ma własnego pliku metadanych; ścieżka artefaktu jest stała (`models/price-ridge.joblib`), a `model_version` pochodzi z manifestu.
+- `MODEL_BUNDLE` nie ma własnego pliku metadanych; ścieżka artefaktu jest stała (`models/price-lightgbm.joblib`), a `model_version` pochodzi z manifestu.
 
 ## Nazwy pól i reguły
 
 - `price_pln` jest **celem uczenia** i nie może być przekazywane jako cecha wejściowa.
 - `asking_price_pln` jest **ceną ofertową** przekazywaną przez użytkownika; nazwa jest różna od `price_pln`, żeby nie pomylić ceny oferty z celem modelu.
-- `new_used` jest ustawiane przez serwer na `Używane`; klient nie może wybrać `Nowość` w UC-01.
-- Kolejność cech modelu jest zgodna z `MODEL_FEATURES` w `app/runtime.py`:
-  `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `new_used`, `region`.
+- Zakres modelu jest ograniczony do aut `Używane`; klient nie może wybrać `Nowość` w UC-01.
+- Flagi `damaged`, `registered_pl`, `first_owner`, `no_accident`, `service_aso`, `imported` są opcjonalne. Wartość `null` oznacza „nie wiem” i jest zamieniana na 0.
+- Kolejność cech modelu jest zgodna z `MODEL_FEATURES` w `app/features.py`:
+  `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `damaged`, `registered_pl`, `first_owner`, `no_accident`, `service_aso`, `imported`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `region`.
 - Jednostki: `price_pln` i `asking_price_pln` w PLN, `mileage_km` w km, `engine_cc` w cm³, `engine_power_km` w KM, `year` jako rok produkcji.
 - `city` nie jest predyktorem w obecnym modelu. `generation` i flagi wyposażenia nie wchodzą do pierwszego modelu z powodu braków i ryzyka przeuczenia.
 - W migawce `gearbox` przyjmuje wartości `Manualna` i `Automatyczna`. API dopuszcza wyłącznie te dwie wartości; `Półautomatyczna` jest odrzucana jako wartość spoza migawki (#11). Model danych **nie dodaje** jej do słownika.
@@ -170,7 +183,7 @@ Uwagi do ERD:
 | `PredictRequest` | `app.schemas.PredictRequest` | To samo wejście UC-01; walidacja Pydantic. |
 | `PredictResponse` | `app.schemas.PredictResponse` | To samo wyjście UC-01; odpowiedź HTTP 200. |
 | `Listing` / `ProcessedListing` | `data/full-2026-11-01.csv`, `data/processed/sample-clean.csv` | Widoki logiczne na wiersze CSV, nie tabele bazy. |
-| `ModelManifest` / `ModelBundle` | `models/manifest.json`, `models/price-ridge.joblib` | Manifest opisuje artefakt; para jest 1:1. |
+| `ModelManifest` / `ModelBundle` | `models/manifest.json`, `models/price-lightgbm.joblib` | Manifest opisuje artefakt; para jest 1:1. |
 | `EvaluationRun` | `results/runs/<data_version>/<run_id>/run.json` | Docelowy zapis; Lab 4 ma tylko CSV. |
 | `EvaluationResult` / `TestObservation` | `comparison.csv`, `observations.csv` | Wyniki Lab 4 i przyszłych runów. |
 

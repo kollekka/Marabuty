@@ -5,7 +5,7 @@ sequenceDiagram
     participant API as FastAPI POST /predict
     participant V as Walidator PredictRequest
     participant R as PredictionRuntime
-    participant M as Pipeline Ridge + IntervalCalibrator
+    participant M as LightGBM + IntervalCalibrator
     participant C as Porównanie ceny (main.py)
     participant FS as Magazyn plików (wariant poza MVP)
 

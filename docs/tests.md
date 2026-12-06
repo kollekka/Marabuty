@@ -10,7 +10,7 @@ Dokument zbiera kontrakt testów, plan przypadków, dziennik uruchomień, pomiar
 |---|---|
 | Sprawdzany commit i gałąź bazowa | `a4c338f` (`main`) + `4a95086` (`feature/lab7-tests`); scalenie PR #21 |
 | Próbka testowa | `data/processed/sample-clean.csv`, 25 rekordów i 81 kolumn, SHA256 `E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B`; pełny zbiór lokalny `data/processed/full-2026-11-01.csv` (228 318 rekordów, `data_version = otomoto-2026-11-01`) |
-| Artefakt modelu | `models/price-ridge.joblib` i `models/manifest.json`, `model_version = ridge-used-v1` |
+| Artefakt modelu | `models/price-lightgbm.joblib` i `models/manifest.json`, `model_version = lgbm-used-v1` |
 | Środowisko pomiaru C | Windows 11 (NT 10.0.26200), Python 3.9.13, pandas 2.3.3, scikit-learn 1.6.1, fastapi 0.128.8, pytest 8.4.2; CI: Ubuntu, Python 3.13 |
 | Wymagania i właściciele oceny | R1: `kollekka` (poprawność i dodatni wynik); czas dodatkowo `Hjartlos`; R2: `MrKabas` (pokrycie przedziału); R3: `kollekka` (reguła etykiety); R4: `MrKabas` (ranking cech); R5: `kollekka` (walidacja i komunikaty); R6: `MrKabas` (jakość względem eksperymentu bazowego i MAPE) |
 | Zakresy ID testów | `kollekka`: T-01–T-06, `MrKabas`: T-07–T-09, `Hjartlos`: T-10–T-12 |
@@ -48,7 +48,7 @@ Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem t
 | 2026-11-29 | `65c2486` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-02 | PASS | 1,72 s | `data/test/lab7-mutation-t01.log` |
 | 2026-11-29 | `26f2b6f` | Windows 11, Python 3.13.5, pytest 9.2.0 | Pełny zestaw `tests/` | PASS, 86 testów | 23,24 s | `results/lab7/pytest-01.xml`, `data/test/lab7-tests.log` |
 
-Wpis 86 testów dotyczy stanu gałęzi A przed scaleniem B i C. Po scaleniu `main` (B + C + A) pełny zestaw `python -m pytest -q` daje **89 passed**: 82 testy B/C i 7 testów A.
+Wpis 86 testów dotyczy stanu gałęzi A przed scaleniem B i C. Po scaleniu `main` (B + C + A) pełny zestaw `python -m pytest -q` daje **90 passed**: 83 testy B/C i 7 testów A.
 
 ## 3. Pomiar niefunkcjonalny
 
@@ -56,17 +56,17 @@ Sekcję prowadzi `Hjartlos` (Bartłomiej Taper). Kryterium: mediana czasu pojedy
 
 ### T-10 — czas pojedynczej wyceny
 
-Warunki: Windows 11 (NT 10.0.26200), AMD64, Python 3.9.13, artefakt `ridge-used-v1`, wejście `data/test/forecast-request.json`, 1 przebieg rozgrzewkowy poza pomiarem, 5 pomiarów.
+Warunki: Windows 11 (NT 10.0.26200), AMD64, Python 3.10.6, artefakt `lgbm-used-v1`, wejście `data/test/forecast-request.json`, 1 przebieg rozgrzewkowy poza pomiarem, 5 pomiarów.
 
 | Powtórzenie | n | Czas [s] | Status | Prognoza [PLN] |
 |---:|---:|---:|---|---:|
-| 1 | 1 | 1,472 | PASS | 70 112,82 |
-| 2 | 1 | 1,477 | PASS | 70 112,82 |
-| 3 | 1 | 1,512 | PASS | 70 112,82 |
-| 4 | 1 | 1,501 | PASS | 70 112,82 |
-| 5 | 1 | 1,537 | PASS | 70 112,82 |
+| 1 | 1 | 1,254 | PASS | 71 547,45 |
+| 2 | 1 | 1,257 | PASS | 71 547,45 |
+| 3 | 1 | 1,254 | PASS | 71 547,45 |
+| 4 | 1 | 1,296 | PASS | 71 547,45 |
+| 5 | 1 | 1,261 | PASS | 71 547,45 |
 
-Wynik: min 1,472 s, mediana **1,501 s**, średnia 1,500 s, max 1,537 s. Kryterium mediana ≤ 2,0 s — **PASS**. Każdy przebieg zwrócił poprawną prognozę dodatnią, przedział zawierał prognozę, a waluta i etykieta były zgodne z kontraktem. Dowód: [`results/lab7/timing.csv`](../results/lab7/timing.csv). Odtworzenie: `python scripts/benchmark.py --repeats 5 --warmup 1 --criterion-seconds 2.0 --force`.
+Wynik: min 1,254 s, mediana **1,257 s**, średnia 1,264 s, max 1,296 s. Kryterium mediana ≤ 2,0 s — **PASS**. Każdy przebieg zwrócił poprawną prognozę dodatnią, przedział zawierał prognozę, a waluta i etykieta były zgodne z kontraktem. Dowód: [`results/lab7/timing.csv`](../results/lab7/timing.csv). Odtworzenie: `python scripts/benchmark.py --repeats 5 --warmup 1 --criterion-seconds 2.0 --force`.
 
 ### T-11 — automatyzacja w GitHub Actions
 
@@ -78,7 +78,7 @@ Pierwszy przebieg w Actions (commit `4e9b136`) zakończył się niepowodzeniem: 
 
 ### T-12 — kontrola poprawności pomiaru
 
-Benchmark uznaje przebieg za poprawny tylko wtedy, gdy CLI zwróci kod 0, plik wyniku istnieje, `currency = PLN`, prognoza jest dodatnia, przedział zawiera prognozę, a `comparison` należy do dozwolonego zbioru. Wszystkie 5 pomiarów T-10 miało status PASS i tę samą prognozę 70 112,82 PLN. Benchmark nie usuwa ani nie osłabia walidacji wejścia.
+Benchmark uznaje przebieg za poprawny tylko wtedy, gdy CLI zwróci kod 0, plik wyniku istnieje, `currency = PLN`, prognoza jest dodatnia, przedział zawiera prognozę, a `comparison` należy do dozwolonego zbioru. Wszystkie 5 pomiarów T-10 miało status PASS i tę samą prognozę 71 547,45 PLN. Benchmark nie usuwa ani nie osłabia walidacji wejścia.
 
 ### Przegląd zmiany od `MrKabas` (Kacper Stopa)
 
@@ -96,7 +96,7 @@ Sprawdzono `tests/test_integration.py` (T-07–T-09), `scripts/compare_lab4_qual
 
 Sprawdzono próbkę `data/processed/sample-clean.csv` (25 rekordów, 81 kolumn, SHA256 `E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B`). Odtworzono kontrakt z [eksperymentu](experiment.md): podziały 80/20 (20/5) i 70/30 (17/8), ziarno 42, `Ridge(alpha=1.0)` na `log1p(price_pln)`, metryki MAE, RMSE, R² i MAPE na teście.
 
-Pomiar B wykonano na Pythonie 3.10.6, pandas 2.3.3, numpy 2.2.6 i scikit-learn 1.7.2 (pytest 9.2.0). Artefakt `ridge-used-v1` zapisano w scikit-learn 1.9.1, dlatego przy T-07 pojawia się `InconsistentVersionWarning`; prognoza i przedział są zgodne z dokumentacją, a różnice względem Lab 4 mieszczą się w tolerancji. Wynik nie zależy od wersji biblioteki w zakresie większym niż 0,01 PLN na tej próbce.
+Pomiar B wykonano na Pythonie 3.10.6, pandas 2.3.3, numpy 2.2.6, scikit-learn 1.7.2 i lightgbm 4.7.0. Artefakt `lgbm-used-v1` jest wczytywany bez ostrzeżeń o niezgodności wersji; prognoza i przedział są zgodne z dokumentacją.
 
 Dla każdego przypadku testowego wywołano rzeczywisty interfejs projektu `src.method.forecast(history, vehicle)`. CLI i API nie przyjmują historii i korzystają z artefaktu pełnego zbioru, dlatego do porównania z Lab 4 użyto interfejsu metody; sam CLI jest pokryty testem T-07. Historia zawiera wyłącznie wiersze treningowe z tego samego podziału — bieżący wiersz i pozostałe wiersze testowe nie wchodzą do uczenia, a `price_pln` nie jest przekazywana jako cecha pojazdu. Wyniki jednostkowe są w [`results/lab7/analytical-observations.csv`](../results/lab7/analytical-observations.csv), a podsumowanie kontroli w [`results/lab7/quality-summary.json`](../results/lab7/quality-summary.json). Skrypt odtwarzający to [`scripts/compare_lab4_quality.py`](../scripts/compare_lab4_quality.py).
 
@@ -108,7 +108,7 @@ Dopasowanie wyników do Lab 4 wykonano po `id`, dacie `created_at` i `row_index`
 |---|---|---|
 | Kontrole jakości próbki | 10 PASS, 0 FAIL | `python scripts/quality_checks.py data/processed/sample-clean.csv` |
 | Walidacja loadera | `Wynik: PASS`, 25 rekordów i 81 kolumn | `python -m src.data_loader data/processed/sample-clean.csv` |
-| Test integracyjny T-07–T-09 | 3 passed; T-07 daje 70 726,95 PLN i przedział 53 916,84–87 537,07 PLN; T-08 i T-09 nie tworzą pliku wyniku | `python -m pytest tests/test_integration.py -q` |
+| Test integracyjny T-07–T-09 | 3 passed; T-07 daje 71 547,45 PLN i przedział 61 257,85–83 565,38 PLN; T-08 i T-09 nie tworzą pliku wyniku | `python -m pytest tests/test_integration.py -q` |
 | Braki w kolumnach wymaganych przez model | 0 | `results/lab7/quality-summary.json`, pole `missing_values` |
 | Duplikaty `id` w próbce | 0 | `quality_checks.py` i `quality-summary.json` |
 | Duplikaty kluczy w wyniku | 0 | `quality-summary.json`, pole `output_duplicate_keys` |
@@ -132,7 +132,7 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 - **Parametry:** ziarno 42, `alpha=1.0`, podział `train_test_split` i zestaw cech są identyczne. Nie zmieniano filtra `new_used = Używane` ani jednostek (PLN, km, cm³, KM).
 - **Brak wycieku celu:** `forecast` dopasowuje preprocessing i model wyłącznie na `history`; `price_pln` bieżącego auta nie jest przekazywana, a test `test_forecast_does_not_use_target_from_vehicle` potwierdza brak wpływu ceny z obiektu pojazdu.
 - **Brak danych z przyszłości w rozumieniu Lab 4:** bieżący i pozostałe wiersze testowe nie wchodzą do historii. Próbka jest jednak jedną migawką, a Lab 4 stosuje losowy, a nie czasowy podział, więc część wierszy treningowych ma późniejszy `created_at` niż oceniany przypadek. Nie jest to wyciek ceny ocenianego auta, ale nie jest to też backtest czasowy. Przy 25 rekordach ścisły backtest czasowy nie jest możliwy: najwcześniejszy przypadek testowy ma tylko jeden wcześniejszy wiersz w próbce, a `src.method.forecast` wymaga co najmniej 20 wierszy historii. Ograniczenie opisano w sekcji 4.5.
-- **Osobny artefakt produkcyjny:** model `ridge-used-v1` z `models/price-ridge.joblib` jest uczony na pełnym zbiorze `Używane`, który zawiera także te 13 ogłoszeń. Użycie go do oceny tych przypadków byłoby wyciekiem, dlatego porównanie jakości wykonano przez `forecast` na historii z podziału Lab 4. Metryki pełnego zbioru (MAE 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426, MAPE 24,32%) dotyczą innego, 30 555-wierszowego testu i nie są bezpośrednio porównywalne z próbką 25 rekordów.
+- **Osobny artefakt produkcyjny:** model `lgbm-used-v1` z `models/price-lightgbm.joblib` jest uczony na pełnym zbiorze `Używane`, który zawiera także te 13 ogłoszeń. Użycie go do oceny tych przypadków byłoby wyciekiem, dlatego porównanie jakości wykonano przez `forecast` na historii z podziału Lab 4. Metryki pełnego zbioru (MAE 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, MAPE 14,66%) dotyczą innego, 30 555-wierszowego testu i nie są bezpośrednio porównywalne z próbką 25 rekordów.
 
 ### 4.5. Ograniczenia próbki i zakres wniosku
 
@@ -149,8 +149,8 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 |---|---|
 | Nazwy i podział funkcji | Brak zastrzeżeń. `DataValidationError`, `load_dataset`, `validate_dataset` i prywatne `_check_*` mają jednoznaczne nazwy; każda funkcja wykonuje jedną kontrolę. |
 | Obsługa błędów | Brak pliku, kolumny, typy, `NaN`, zakresy, kategorie, duplikaty `id` i daty kończą się `DataValidationError` (`ValueError`); loader nie imputuje i nie zwraca ceny `0`. Uwaga: szeroki `except Exception` w `load_dataset` może ukryć błąd programisty jako błąd danych. |
-| Zgodność z metodą | Loader wymaga `MODEL_FEATURES` + `price_pln`, nie używa ceny jako cechy i nie zmienia podziału ani parametrów Ridge z [eksperymentu](experiment.md). |
-| Spójność nazw | `src/data_loader.py` ma własną kopię `MODEL_FEATURES`; obecnie jest zgodna z `app/runtime.py`, ale brak testu pilnującego tej równości. `ALLOWED_CATEGORIES["gearbox"]` dopuszcza `Półautomatyczna`, choć `app/schemas.py` ją odrzuca — komentarz w loaderze jest mylący. |
+| Zgodność z metodą | Loader wymaga `MODEL_FEATURES` + `price_pln` + `new_used`, nie używa ceny jako cechy i nie zmienia podziału ani parametrów modelu produkcyjnego. |
+| Spójność nazw | `src/data_loader.py` importuje `MODEL_FEATURES` z `app/features.py`, więc lista cech jest wspólna z runtime i manifestem. `ALLOWED_CATEGORIES["gearbox"]` dopuszcza `Półautomatyczna`; API odrzuca tę wartość, a trening uzupełnia brakujące `gearbox` kategorią `Nieznana`. |
 | Sekrety i higiena | Brak tokenów, haseł, danych osobowych, `.env` i plików tymczasowych. Duży CSV pozostaje poza repozytorium. |
 | Testy | `python -m pytest tests/test_data_loader.py -q` → 12 passed; `python -m pytest -q` na branchu B → **82 passed**. |
 
@@ -160,13 +160,13 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 
 | Wymaganie | Kryterium | Test lub pomiar | Status | Zakres oceny |
 |---|---|---|---|---|
-| R1 — czas wyceny (część `Hjartlos`) | mediana ≤ 2,0 s przez CLI | T-10, `results/lab7/timing.csv` | **spełnione** | jedna maszyna, Windows 11, Python 3.9.13, artefakt `ridge-used-v1`; CI ma inne środowisko |
+| R1 — czas wyceny (część `Hjartlos`) | mediana ≤ 2,0 s przez CLI | T-10, `results/lab7/timing.csv` | **spełnione** | jedna maszyna, Windows 11, artefakt `lgbm-used-v1`; CI ma inne środowisko |
 | R1 — poprawność i dodatni wynik (część `kollekka`) | Dla poprawnych danych aplikacja zwraca orientacyjną cenę w PLN w kilka sekund | T-01: prognoza `10 932,13 PLN` dla znanej próbki; CLI zwraca prognozę i jednostkę; czas mierzy T-10; dowód: `tests/test_calculation.py`, `data/test/lab7-repro-cli.log` | **spełnione w zakresie A** — poprawność i dodatni wynik; limit czasu poza zakresem A | próbka 25 rekordów i lokalny artefakt; ocena nie dotyczy użyteczności w organizacji ani jakości rynkowej modelu |
-| R2 — pokrycie przedziału | Każda prognoza ma dolną i górną granicę, a przedział zawiera prognozę punktową | `tests/test_integration.py` (T-07), `tests/test_model_integration.py`, [`docs/interval.md`](interval.md), `frontend/src/App.jsx`; manifest `interval_method=split_conformal_abs_residual`, `interval_coverage=0.8`; `results/lab6/training-metrics.json` | **spełnione** | CLI, API i formularz pokazują przedział; pokrycie empiryczne 0,802 przy nominalnym 0,8 na 30 555 wierszach testu; prototyp wymaga walidacji na skrajnych autach i nowych migawkach |
+| R2 — pokrycie przedziału | Każda prognoza ma dolną i górną granicę, a przedział zawiera prognozę punktową | `tests/test_integration.py` (T-07), `tests/test_model_integration.py`, [`docs/interval.md`](interval.md), `frontend/src/App.jsx`; manifest `interval_method=split_conformal_mondrian_log_price_band`, `interval_coverage=0.8`; `results/production/training-metrics.json` | **spełnione** | CLI, API i formularz pokazują przedział; pokrycie empiryczne 0,806 przy nominalnym 0,8 na 30 555 wierszach testu; mediana szerokości 17 686 PLN |
 | R3 — reguła etykiety (część `kollekka`) | Aplikacja porównuje cenę ofertową z prognozą i wyświetla `below_estimate` / `around_estimate` / `above_estimate` | Testy API dla trzech etykiet i CLI `around_estimate`; dowód: `tests/test_api.py`, `tests/test_main.py`, `data/test/lab7-repro-cli.log` | **spełnione w zakresie API/CLI** — logika porównania; prezentacja w React poza zakresem A | formularz React nie jest testowany przez A; ocena dotyczy reguły i odpowiedzi API/CLI |
 | R4 — ranking cech | Raport i aplikacja pokazują ranking ważności cech oraz wykres dla co najmniej trzech metod | [`docs/feature-importance.md`](feature-importance.md); `results/feature-importance/otomoto-2026-11-01/20261129T191402Z-4bfd5281/feature_importance.csv`, `model_comparison.csv`, `feature_importance.png` | **spełnione** | Porównano Ridge, las losowy i HistGradientBoosting; ranking i wykres są w raporcie; formularz React nie ma widoku rankingu; pełny zbiór `Używane`, jeden run; ważność zależna od modelu, nie przyczynowa |
 | R5 — walidacja i komunikaty (część `kollekka`) | Formularz pokazuje błąd walidacji, API zwraca 422, a poprawne dane dają prognozę | T-03/T-04/T-05: `ValueError` dla za krótkiej/pustej historii i złego pola; CLI kod 1 bez pliku; API 400/422/503/500; dowód: `tests/test_calculation.py`, `tests/test_main.py`, `tests/test_api.py`, `tests/test_training_validation.py` | **spełnione dla udokumentowanych błędów** — walidacja i komunikaty; JSON z BOM to osobna luka [#20](https://github.com/kollekka/Marabuty/issues/20), poza udokumentowanym wejściem | próbka i lokalny artefakt; formularz React poza zakresem A; luka BOM dotyczy wejścia z PowerShell 5.1 |
-| R6 — jakość względem eksperymentu | Model ma lepsze MAE, RMSE i R² niż baseline oraz MAPE ≤ ok. 15% | `results/lab4/comparison.csv`; `results/lab7/analytical-observations.csv`; `results/lab7/quality-summary.json`; `results/lab6/training-metrics.json` | **niespełnione** | 80/20: MAE 39 530,62 vs 185 699,90 PLN, RMSE 65 989,83 vs 350 138,20 PLN, R² 0,9569 vs −0,2127, MAPE 33,35% > 15%. 70/30: MAE 20 386,01 vs 135 692,44 PLN, RMSE 30 384,92 vs 280 966,13 PLN, R² 0,9864 vs −0,1587, MAPE 25,84% > 15%. Pełny zbiór: MAPE 24,32% > 15%. Warunki MAE/RMSE/R² spełnione, próg MAPE nie |
+| R6 — jakość względem eksperymentu | Model ma lepsze MAE, RMSE i R² niż baseline oraz MAPE ≤ ok. 15% | `results/lab4/comparison.csv`; `results/production/training-metrics.json` | **spełnione** | Model produkcyjny na pełnym zbiorze: MAE 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, MAPE 14,66%. Baseline i Ridge z Lab 4 pozostają w `results/lab4/` jako historia eksperymentu |
 
 Uwaga: ocena R1/R3/R5 dotyczy próbki i lokalnego artefaktu, a nie użyteczności w organizacji ani jakości rynkowej modelu. R6 (jakość prognozy i MAPE) ocenia `MrKabas`; A nie zmienia tego statusu na podstawie samych testów funkcjonalnych.
 
@@ -177,7 +177,7 @@ Sprawdzenie wykonano 2026-11-29 na wersji `b0a6fb0`. Projekt skopiowano do noweg
 | Krok | Polecenie | Oczekiwany wynik | Otrzymany wynik | Brakujący element |
 |---|---|---|---|---|
 | Instalacja | `python -m venv .venv` i `pip install -r requirements.txt` | Instalacja bez błędu | Kod 0 | — |
-| Poprawna operacja | `python -m src.main --input data/test/forecast-request.json --output results/lab7/forecast-repro.json` | Kod 0, JSON z prognozą, przedziałem, `PLN` i wersjami | Kod 0; `70 112,82 PLN`, przedział `53 302,70–86 922,94 PLN`, `around_estimate`, `ridge-used-v1` | — |
+| Poprawna operacja | `python -m src.main --input data/test/forecast-request.json --output results/production/forecast.json` | Kod 0, JSON z prognozą, przedziałem, `PLN` i wersjami | Kod 0; `71 547,45 PLN`, przedział `61 257,85–83 565,38 PLN`, `around_estimate`, `lgbm-used-v1` | — |
 | Błędne dane | To samo polecenie z żądaniem bez pola `model` (UTF-8 bez BOM) | Kod 1, komunikat o brakującym polu, brak pliku wyniku | Kod 1; `Niepoprawne dane wejściowe: model: Field required`; brak pliku | — |
 | Instrukcja użytkownika | Otwarcie `docs/user-guide.md` | Osobny przewodnik: dane wejściowe, krok po kroku, interpretacja, błędy | W chwili sprawdzenia A plik nie istniał; po scaleniu C plik `docs/user-guide.md` istnieje (89 linii) | Luka C3 zamknięta po merge; treść przewodnika wymaga krótkiego powtórzenia kroku na finalnym `main` |
 

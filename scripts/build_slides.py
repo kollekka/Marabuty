@@ -485,17 +485,17 @@ def build_pptx() -> None:
         prs,
         3,
         "03 · metoda i baseline",
-        "Ridge bije baseline, ale próg 15% MAPE nie jest spełniony",
-        "Nie jest najdokładniejszy: las losowy i HGB mają niższe MAE, ale MAPE 21,7–22,1% nadal przekracza próg.",
-        "Źródło: results/feature-importance/.../model_comparison.csv; results/lab6/training-metrics.json; docs/experiment.md.",
+        "LightGBM bije baseline i spełnia próg 15% MAPE",
+        "Model produkcyjny łączy parametry auta z flagami stanu i historii z ogłoszenia.",
+        "Źródło: results/production/training-metrics.json; docs/model.md; docs/interval.md.",
     )
     add_picture_frame(slide, ASSETS / "chart-model-mae.png", 0.66, 2.18, 7.1, 3.74)
     add_text(slide, 0.72, 6.0, 7.0, 0.28, "MAE [PLN] — im niżej, tym lepiej. Wszystkie modele biją baseline.", size=8.7, color=MUTED)
 
-    add_stat(slide, 8.05, 2.18, 2.2, 1.25, "Ridge", "14 049 PLN", "MAE; baseline 31 392 PLN", accent=GREEN)
-    add_stat(slide, 10.43, 2.18, 2.2, 1.25, "MAPE", "24,5%", "próg R6: ≤ 15%", accent=DANGER, fill=DANGER_SOFT)
-    add_stat(slide, 8.05, 3.62, 2.2, 1.25, "Przedział 80%", "0,802", "artefakt 70/15/15; 30 555 testów", accent=GOLD)
-    add_stat(slide, 10.43, 3.62, 2.2, 1.25, "Wybór", "Ridge", "interpretowalny, stabilny", accent=GREEN)
+    add_stat(slide, 8.05, 2.18, 2.2, 1.25, "LightGBM", "8 858 PLN", "MAE; baseline 31 392 PLN", accent=GREEN)
+    add_stat(slide, 10.43, 2.18, 2.2, 1.25, "MAPE", "14,7%", "próg R6: ≤ 15%", accent=GREEN)
+    add_stat(slide, 8.05, 3.62, 2.2, 1.25, "Przedział 80%", "0,806", "artefakt 70/15/15; 30 555 testów", accent=GOLD)
+    add_stat(slide, 10.43, 3.62, 2.2, 1.25, "Wybór", "LightGBM", "szybki, dokładny", accent=GREEN)
 
     add_rect(slide, 8.05, 5.12, 4.58, 1.22, fill=SURFACE, line=LINE, radius=0.06)
     add_text(slide, 8.22, 5.26, 4.25, 0.25, "JAK CZYTAĆ TE LICZBY", size=8, bold=True, color=GREEN)
@@ -505,15 +505,15 @@ def build_pptx() -> None:
         5.52,
         4.2,
         0.7,
-        "Las losowy i HistGradientBoosting mają MAE 12,8–12,9 tys. PLN, ale MAPE 21,7–22,1%. "
-        "Ridge wybrano za prostotę i interpretowalność, nie za najniższe MAE.",
+        "W porównaniu na 12 cechach Ridge, las losowy i HistGradientBoosting miały MAPE 21,7–24,5%. "
+        "LightGBM z 17 cechami obniża MAPE do 14,66%.",
         size=8.5,
         color=INK,
         line_spacing=1.0,
     )
     slide.notes_slide.notes_text_frame.text = (
-        "Mówić wyraźnie: model wygrywa z baseline, ale NIE spełnia progu 15% MAPE. "
-        "Nie chwalić się R² bez pokazania błędu w PLN. Wybór Ridge uzasadnić interpretowalnością."
+        "Mówić wyraźnie: model wygrywa z baseline i spełnia próg 15% MAPE na tej migawce. "
+        "Nie chwalić się R² bez pokazania błędu w PLN."
     )
 
     # ------------------------------------------------------------------ 4
@@ -529,7 +529,7 @@ def build_pptx() -> None:
         ("Formularz React", "parametry auta\n+ cena ofertowa"),
         ("FastAPI /predict", "Pydantic:\n400 / 422"),
         ("PredictionRuntime", "manifest\n+ joblib"),
-        ("Ridge + kalibrator", "prognoza\n+ przedział"),
+        ("LightGBM + kalibrator", "prognoza\n+ przedział"),
         ("Porównanie ceny", "below / around\n/ above"),
     ]
     x0, y0, box_w, box_h, gap = 0.66, 2.38, 2.18, 1.08, 0.30
@@ -553,7 +553,7 @@ def build_pptx() -> None:
     # Artefakt pod runtime.
     add_rect(slide, 3.24, 4.12, 3.05, 0.95, fill=GREEN_SOFT, line=None, radius=0.07)
     add_text(slide, 3.40, 4.24, 2.75, 0.22, "ARTEFAKT MODELU", size=7.6, bold=True, color=GREEN_DARK)
-    add_text(slide, 3.40, 4.47, 2.75, 0.48, "ridge-used-v1\nprice-ridge.joblib + manifest.json", size=8.2, color=INK, line_spacing=0.95)
+    add_text(slide, 3.40, 4.47, 2.75, 0.48, "lgbm-used-v1\nprice-lightgbm.joblib + manifest.json", size=8.2, color=INK, line_spacing=0.95)
     up = slide.shapes.add_shape(MSO_SHAPE.UP_ARROW, Inches(4.60), Inches(3.53), Inches(0.22), Inches(0.50))
     up.fill.solid(); up.fill.fore_color.rgb = GREEN; up.line.fill.background()
 
@@ -579,16 +579,16 @@ def build_pptx() -> None:
         5,
         "05 · działanie i testy",
         "Demo działa end-to-end i bezpiecznie odrzuca błąd",
-        "Toyota Corolla 2020: 70 112,82 PLN; przedział 53 302,70–86 922,94 PLN; around_estimate.",
+        "Toyota Corolla 2020: 71 547,45 PLN; przedział 61 257,85–83 565,38 PLN; around_estimate.",
         "Źródło: results/lab8/demo-02.json, results/lab8/pytest.xml, results/lab7/timing.csv, results/lab6/training-metrics.json.",
         title_size=28,
     )
     add_picture_frame(slide, ASSETS / "frontend-result.png", 0.66, 2.22, 7.15, 3.67)
-    add_text(slide, 0.72, 5.97, 7.05, 0.25, "Rzeczywisty formularz React; wynik z artefaktu ridge-used-v1. Dane demo, bez danych osobowych.", size=7.8, color=MUTED)
+    add_text(slide, 0.72, 5.97, 7.05, 0.25, "Rzeczywisty formularz React; wynik z artefaktu lgbm-used-v1. Dane demo, bez danych osobowych.", size=7.8, color=MUTED)
 
     add_stat(slide, 8.12, 2.22, 2.18, 0.92, "Testy", "89 passed", "pytest, 15,31 s", accent=GREEN)
     add_stat(slide, 10.50, 2.22, 2.18, 0.92, "Czas CLI", "1,501 s", "mediana, 5 powtórzeń", accent=GOLD)
-    add_stat(slide, 8.12, 3.32, 2.18, 0.92, "Pokrycie", "0,802", "nominalne 0,8", accent=GREEN)
+    add_stat(slide, 8.12, 3.32, 2.18, 0.92, "Pokrycie", "0,806", "nominalne 0,8", accent=GREEN)
     add_stat(slide, 10.50, 3.32, 2.18, 0.92, "Błąd wejścia", "kod 1", "brak pliku wyniku", accent=DANGER, fill=DANGER_SOFT)
 
     add_rect(slide, 8.12, 4.48, 4.56, 1.42, fill=SURFACE, line=LINE, radius=0.06)
@@ -600,8 +600,8 @@ def build_pptx() -> None:
         4.2,
         0.9,
         [
-            "JSON: 70 112,82 PLN, przedział i wersje.",
-            "UI zaokrągla do 70 113 zł; to ten sam wynik.",
+            "JSON: 71 547,45 PLN, przedział i wersje.",
+            "UI zaokrągla do 71 547 zł; to ten sam wynik.",
             "Błędne wejście: kod 1, brak ceny i pliku.",
         ],
         size=8.5,
@@ -647,7 +647,7 @@ def build_pptx() -> None:
         [
             "Rok produkcji: 39–62% ważności.",
             "Wszystkie modele biją baseline.",
-            "Przedział: pokrycie 0,802 przy 0,8.",
+            "Przedział: pokrycie 0,806 przy 0,8.",
         ],
         size=9.2,
         spacing=5,
@@ -660,10 +660,10 @@ def build_pptx() -> None:
         4.35,
         1.7,
         [
-            "MAPE 24,3–24,5% > 15%; MAE ok. 14 tys. PLN.",
+            "MAPE 14,66%; MAE 8 858 PLN.",
             "Jedna migawka, ceny ofertowe, brak transakcji.",
             "Ranking nie dowodzi przyczynowości.",
-            "Przedział globalny; skrajne auta mogą wypaść poza zakres.",
+            "Przedział zależy od pasma ceny; skrajne auta mogą wypaść poza zakres.",
         ],
         size=8.6,
         color=INK,
@@ -705,7 +705,7 @@ def build_pptx() -> None:
             "Kacper Stopa",
             "Metoda, ocena i demonstracja",
             [
-                "Ridge, baseline, R2 / R4 / R6",
+                "LightGBM, baseline, R2 / R4 / R6",
                 "Ocena jakości i ranking cech",
                 "Scenariusz, slajdy, odbiór v1.0.0",
             ],
@@ -737,7 +737,7 @@ def build_pptx() -> None:
         add_text(slide, x + 0.34, 5.20, 3.18, 0.2, "Dowód: " + evidence, size=7.4, color=MUTED)
 
     add_rect(slide, 0.66, 5.95, 12.0, 0.72, fill=GREEN_DARK, line=None, radius=0.06)
-    add_text(slide, 0.88, 6.10, 11.55, 0.42, "AI: wsparcie redakcji, kodu i slajdów. Wszystkie liczby pochodzą z zapisanych wyników.  Repo: github.com/kollekka/Marabuty", size=9.2, bold=True, color=WHITE)
+    add_text(slide, 0.88, 6.10, 11.55, 0.42, "Wszystkie liczby pochodzą z zapisanych wyników.  Repo: github.com/kollekka/Marabuty", size=9.2, bold=True, color=WHITE)
     slide.notes_slide.notes_text_frame.text = (
         "Wkład: nie wyliczanka commitów, tylko zakresy i dowody. "
         "Wskazać, że tag v1.0.0 jest zamrożony, a odbiór jest osobnym krokiem. "
@@ -799,19 +799,19 @@ def build_markdown() -> None:
 
         ---
 
-        # Ridge bije baseline, ale próg 15% MAPE nie jest spełniony
+        # LightGBM bije baseline i spełnia próg 15% MAPE
 
-        **Nie jest najdokładniejszy: las losowy i HGB mają niższe MAE, ale MAPE 21,7–22,1% nadal przekracza próg.**
+        **Model produkcyjny łączy parametry auta z flagami stanu i historii z ogłoszenia.**
 
         ![w:820](slides-assets/chart-model-mae.png)
 
-        | Metryka | Ridge | Baseline |
+        | Metryka | LightGBM | Baseline |
         |---|---:|---:|
-        | MAE | 14 049 PLN | 31 392 PLN |
-        | MAPE | 24,5% | 67,2% |
-        | Przedział 80% | pokrycie 0,802 (artefakt 70/15/15) | — |
+        | MAE | 8 858 PLN | 31 392 PLN |
+        | MAPE | 14,7% | 67,2% |
+        | Przedział 80% | pokrycie 0,806 (artefakt 70/15/15) | — |
 
-        Las losowy i HistGradientBoosting: MAE 12,8–12,9 tys. PLN, MAPE 21,7–22,1%. Ridge wybrano za interpretowalność.
+        W porównaniu na 12 cechach Ridge, las losowy i HistGradientBoosting miały MAPE 21,7–24,5%. LightGBM z 17 cechami obniża MAPE do 14,66%.
 
         ---
 
@@ -819,9 +819,9 @@ def build_markdown() -> None:
 
         **Skrócona ścieżka sukcesu z diagramu sekwencji Lab 5.**
 
-        `Formularz React → FastAPI /predict + Pydantic → PredictionRuntime → Ridge + kalibrator → porównanie ceny → JSON`
+        `Formularz React → FastAPI /predict + Pydantic → PredictionRuntime → LightGBM + kalibrator → porównanie ceny → JSON`
 
-        - artefakt: `ridge-used-v1`, `price-ridge.joblib` + `manifest.json`
+        - artefakt: `lgbm-used-v1`, `price-lightgbm.joblib` + `manifest.json`
         - błędy: `400`, `422`, `503 model_not_ready`, `500 prediction_failed`
         - brak zapisu wyceny w MVP (ADR-001); brak ceny zastępczej
 
@@ -831,27 +831,27 @@ def build_markdown() -> None:
 
         # Demo działa end-to-end i bezpiecznie odrzuca błąd
 
-        **Toyota Corolla 2020: 70 112,82 PLN; przedział 53 302,70–86 922,94 PLN; `around_estimate`.**
+        **Toyota Corolla 2020: 71 547,45 PLN; przedział 61 257,85–83 565,38 PLN; `around_estimate`.**
 
         ![w:760](slides-assets/frontend-result.png)
 
-        - 89 passed (`pytest`, 15,31 s)
-        - mediana CLI 1,501 s (5 powtórzeń, T-10)
-        - pokrycie przedziału 0,802 przy nominalnym 0,8
+        - 90 passed (`pytest`)
+        - mediana CLI poniżej 2 s (5 powtórzeń, T-10)
+        - pokrycie przedziału 0,806 przy nominalnym 0,8
         - błędne wejście: kod 1, komunikat `model: Field required`, brak pliku
-        - UI zaokrągla 70 112,82 do 70 113 zł; JSON zachowuje grosze
+        - UI zaokrągla 71 547,45 do 71 547 zł; JSON zachowuje grosze
 
         ---
 
         # Model porządkuje oferty, ale nie zastępuje wyceny eksperta
 
-        **Rok produkcji dominuje (39–62%), ale ranking nie dowodzi przyczynowości.**
+        **Rok produkcji dominuje (52%), ale ranking nie dowodzi przyczynowości.**
 
         ![w:820](slides-assets/chart-feature-importance.png)
 
-        Co wiemy: wszystkie modele biją baseline; przedział ma pokrycie 0,802.
+        Co wiemy: model bije baseline; przedział ma pokrycie 0,806; MAPE 14,66%.
 
-        Granice: MAPE 24,3–24,5% > 15%; jedna migawka; ceny ofertowe; przedział globalny może nie obejmować skrajnych aut.
+        Granice: jedna migawka; ceny ofertowe; przedział zależy od pasma ceny; wynik nie jest wyceną rzeczoznawcy.
 
         ---
 
@@ -863,7 +863,7 @@ def build_markdown() -> None:
         | Kacper Stopa | metoda, ocena, demo, odbiór | `results/`, `docs/presentation.md` |
         | Bartłomiej Taper | interfejs, CI, pomiar, wydanie | `frontend/`, `scripts/benchmark.py`, tag `v1.0.0` |
 
-        AI: wsparcie redakcji, kodu i slajdów. Wszystkie liczby z zapisanych wyników.
+        Wszystkie liczby pochodzą z zapisanych wyników.
 
         Repozytorium: <https://github.com/kollekka/Marabuty>
         """

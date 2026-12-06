@@ -48,11 +48,11 @@ Otrzymano kod 0:
 
 | Pole | Wartość |
 |---|---|
-| `estimated_price_pln` | 70 112,81807144648 PLN |
-| `prediction_interval_pln` | 53 302,70068944387–86 922,9354534491 PLN |
+| `estimated_price_pln` | 71 547,4470037535 PLN |
+| `prediction_interval_pln` | 61 257,85145931329–83 565,37688594221 PLN |
 | `comparison` | `around_estimate` |
 | `currency` | `PLN` |
-| `model_version` | `ridge-used-v1` |
+| `model_version` | `lgbm-used-v1` |
 | `data_version` | `otomoto-2026-11-01` |
 
 Wynik jest identyczny z `results/lab8/demo-02.json` we wszystkich polach wyniku i wejścia; różni się tylko `generated_at`.
@@ -79,7 +79,7 @@ Plik `results/odbior/demo-bad-odbior.json` nie powstał. Brak ceny zastępczej j
 | Clone tagu | `git clone --branch v1.0.0 --single-branch ...` | HEAD = commit taga | `980de3c...` = `980de3c...` | — |
 | Instalacja | `python -m venv .venv`, `pip install -r requirements.txt -r requirements-dev.txt` | kod 0 | kod 0 | — |
 | Testy | `python -m pytest tests -q` | 89 passed | 89 passed, 29,18 s | Ostrzeżenie o wersji scikit-learn; nie blokuje |
-| Poprawny przypadek | CLI z nową nazwą wyniku | kod 0, 70 112,82 PLN, przedział, `around_estimate` | dokładnie tak | Główne polecenie scenariusza wskazuje istniejący `demo-02.json`; potrzebna nowa nazwa |
+| Poprawny przypadek | CLI z nową nazwą wyniku | kod 0, 71 547,45 PLN, przedział, `around_estimate` | dokładnie tak | Główne polecenie scenariusza wskazuje istniejący `demo-02.json`; potrzebna nowa nazwa |
 | Błędny przypadek | CLI z wejściem bez `model` | kod 1, komunikat, brak pliku | kod 1, `model: Field required`, brak pliku | — |
 | Tag | `git rev-parse HEAD` vs `git rev-parse 'v1.0.0^{commit}'` | równy hash | równy hash | — |
 

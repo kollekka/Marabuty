@@ -15,7 +15,7 @@ Powiązane dokumenty: [problem i wymagania](problem.md), [dane](data.md), [słow
 | Osoba | Moduł | Pliki | Odpowiedzialność |
 |---|---|---|---|
 | Adrian Świeca | dane i walidacja | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py` | Wczytanie i walidacja przetworzonego CSV, przygotowanie danych, kontrole jakości, konfiguracja zależności. |
-| Kacper Stopa | metoda i ocena | `scripts/compare_methods.py`, `scripts/train_model.py`, `src/method.py`, `app/interval.py` | Ridge na `log1p(price_pln)`, metoda `forecast`, kalibrator przedziału, metryki i trening artefaktu. |
+| Kacper Stopa | metoda i ocena | `scripts/compare_methods.py`, `scripts/train_model.py`, `src/production_model.py`, `src/method.py`, `app/interval.py` | LightGBM na `log1p(price_pln)`, model odniesienia Ridge, kalibrator przedziału, metryki i trening artefaktu. |
 | Bartłomiej Taper | interfejs i integracja | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `frontend/`, `README.md` | `POST /predict`, CLI eksportu, formularz React, walidacja żądania, mapowanie błędów, wczytanie artefaktu i dokumentacja uruchomienia. |
 
 ### Funkcje i sygnatury
@@ -26,11 +26,11 @@ Powiązane dokumenty: [problem i wymagania](problem.md), [dane](data.md), [słow
 | Walidacja ramki | `validate_dataset(df: pandas.DataFrame, *, min_created_at=None, max_created_at=None, require_unique_id=True, require_ordered_dates=False) -> pandas.DataFrame` | Zwraca tę samą ramkę; nie zmienia wartości. |
 | Prognoza punktowa | `PredictionRuntime.predict(vehicle_features: dict[str, object]) -> RuntimePrediction` | `estimated_price_pln` w PLN; pipeline zwraca `log1p`, runtime odwraca przez `expm1`. |
 | Przedział | `IntervalCalibrator.predict_interval(point_prediction_pln: float, feature_frame: pandas.DataFrame) -> tuple[float, float]` | Granice w PLN, dodatnie, zawierają prognozę punktową. |
-| Wczytanie artefaktu | `PredictionRuntime.from_files(model_dir: Path) -> PredictionRuntime` | Weryfikuje `models/price-ridge.joblib` i `models/manifest.json`; brak zgodności oznacza `503`. |
+| Wczytanie artefaktu | `PredictionRuntime.from_files(model_dir: Path) -> PredictionRuntime` | Weryfikuje `models/price-lightgbm.joblib` i `models/manifest.json`; brak zgodności oznacza `503`. |
 | Aplikacja | `create_app(model_dir: Path \| None = None) -> FastAPI` | `MODEL_DIR` lub `models/`; runtime wczytywany przy pierwszym żądaniu. |
 | Eksport CLI | `run(input_path: Path, output_path: Path, *, model_dir: Path, force: bool = False, runtime_factory=None) -> dict[str, object]` | Czyta JSON żądania, wywołuje runtime, zapisuje JSON z inputem, wynikiem, jednostką i wersjami; istniejący plik wymaga `--force`. |
 
-Kolejność cech jest częścią kontraktu i musi być równa `MODEL_FEATURES` z `app/runtime.py`: `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `new_used`, `region`.
+Kolejność cech jest częścią kontraktu i musi być równa `MODEL_FEATURES` z `app/features.py`: `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `damaged`, `registered_pl`, `first_owner`, `no_accident`, `service_aso`, `imported`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `region`.
 
 ### Sygnalizowanie błędów
 
@@ -42,11 +42,11 @@ Kolejność cech jest częścią kontraktu i musi być równa `MODEL_FEATURES` z
 ### Mała wspólna próbka i wynik oczekiwany
 
 - Dane: `data/processed/sample-clean.csv` ma 25 rekordów i 81 kolumn; loader kończy walidację wynikiem `PASS`.
-- API: żądanie `POST /predict` z `make="Toyota"`, `model="Corolla"`, `year=2020`, `mileage_km=65000`, `engine_cc=1798`, `engine_power_km=122`, `fuel_type="Hybryda"`, `gearbox="Automatyczna"`, `transmission="Napęd na przednie koła"`, `body_type="Hatchback"`, `region="Mazowieckie"`, `asking_price_pln=64000` zwraca HTTP 200. Dla artefaktu `ridge-used-v1` wynik to `estimated_price_pln ≈ 70 726,95 PLN`, przedział `53 916,84–87 537,07 PLN` i `comparison="around_estimate"`. Testy sprawdzają kontrakt (dodatnia prognoza, przedział zawiera prognozę, poprawna etykieta), a nie jedną zapamiętaną liczbę, bo wartości zależą od wersji artefaktu.
+- API: żądanie `POST /predict` z `make="Toyota"`, `model="Corolla"`, `year=2020`, `mileage_km=65000`, `engine_cc=1798`, `engine_power_km=122`, `fuel_type="Hybryda"`, `gearbox="Automatyczna"`, `transmission="Napęd na przednie koła"`, `body_type="Hatchback"`, `region="Mazowieckie"`, `asking_price_pln=64000` zwraca HTTP 200. Dla artefaktu `lgbm-used-v1` wynik to `estimated_price_pln ≈ 71 547,45 PLN`, przedział `61 257,85–83 565,38 PLN` i `comparison="around_estimate"`. Testy sprawdzają kontrakt (dodatnia prognoza, przedział zawiera prognozę, poprawna etykieta), a nie jedną zapamiętaną liczbę, bo wartości zależą od wersji artefaktu.
 
 ### Format wyniku i miejsce zapisu
 
-Wynik główny to odpowiedź JSON API. Zawiera `estimated_price_pln` (PLN), `prediction_interval_pln.lower` i `.upper` (PLN), `asking_price_pln` (PLN), `comparison`, `currency="PLN"`, `method`, `model_version` i `data_version`. Artefakt modelu jest w `models/price-ridge.joblib`, a manifest w `models/manifest.json`. Wyniki treningu i ewaluacji trafiają do `results/lab6/`. Historia wycen nie jest zapisywana (ADR-001).
+Wynik główny to odpowiedź JSON API. Zawiera `estimated_price_pln` (PLN), `prediction_interval_pln.lower` i `.upper` (PLN), `asking_price_pln` (PLN), `comparison`, `currency="PLN"`, `method`, `model_version` i `data_version`. Artefakt modelu jest w `models/price-lightgbm.joblib`, a manifest w `models/manifest.json`. Wyniki treningu i ewaluacji trafiają do `results/production/`. Historia wycen nie jest zapisywana (ADR-001).
 
 ### Polecenie uruchomienia głównego przepływu
 
@@ -135,7 +135,7 @@ i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
 | Sprawdzenie | Wynik |
 |---|---|
 | `python -m pytest -q` | 79 passed |
-| `python -m src.main --input data/test/forecast-request.json --output <temp>` | kod 0, prognoza ok. 70 112,82 PLN, przedział ok. 53 302,70–86 922,94 PLN, `around_estimate` |
+| `python -m src.main --input data/test/forecast-request.json --output <temp>` | kod 0, prognoza ok. 71 547,45 PLN, przedział ok. 61 257,85–83 565,38 PLN, `around_estimate` |
 | `npm test` w `frontend/` | 10 passed |
 | `npm run build` w `frontend/` | kod 0 |
 | `POST /predict` dla próbki z sekcji 1 | HTTP 200, dodatnia prognoza i przedział |
@@ -189,8 +189,8 @@ Wniosek: PR spełnia kryteria odbioru; brak uwag krytycznych.
 
 ## 4. Znane ograniczenia i otwarte zadania
 
-- Pełny przetworzony zbiór `data/processed/full-2026-11-01.csv` (228 318 rekordów, 81 kolumn, ok. 90 MB) pozostaje lokalnie i nie trafia do repozytorium. Sposób odtworzenia, rozmiar i SHA256 `383ACA4D…9ED55` opisuje [przetwarzanie](processing.md). Artefakt `models/price-ridge.joblib` jest mały (ok. 25 kB) i jest wersjonowany. Zadań pilnuje [#6](https://github.com/kollekka/Marabuty/issues/6).
-- Model jest trenowany na jednej migawce z 2026-11-01 i cenach ofertowych, a nie transakcyjnych. Wynik jest orientacyjny i nie pozwala prognozować zmian cen w czasie. Na teście pełnego zbioru MAE wynosi 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426, a MAPE 24,32%, więc próg ok. 15% z R6 nie jest spełniony.
+- Pełny przetworzony zbiór `data/processed/full-2026-11-01.csv` (228 318 rekordów, 81 kolumn, ok. 90 MB) pozostaje lokalnie i nie trafia do repozytorium. Sposób odtworzenia, rozmiar i SHA256 `383ACA4D…9ED55` opisuje [przetwarzanie](processing.md). Artefakt `models/price-lightgbm.joblib` ma ok. 6,6 MB i jest wersjonowany. Zadań pilnuje [#6](https://github.com/kollekka/Marabuty/issues/6).
+- Model jest trenowany na jednej migawce z 2026-11-01 i cenach ofertowych, a nie transakcyjnych. Wynik jest orientacyjny i nie pozwala prognozować zmian cen w czasie. Na teście pełnego zbioru MAE wynosi 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, a MAPE 14,66%, więc próg ok. 15% z R6 jest spełniony.
 - Przedział niepewności jest wstępnie kalibrowany na zbiorze kalibracyjnym (split conformal). Poziom pokrycia i metodę trzeba zweryfikować na pełnym zbiorze; zadanie [#4](https://github.com/kollekka/Marabuty/issues/4) pozostaje otwarte.
 - Formularz React istnieje w `frontend/` i realizuje UC-01 (#3): walidację, wywołanie `POST /predict`, prognozę, przedział i ocenę oferty. Interfejs jest uruchamiany przez Vite i proxuje żądania do API.
 - Ranking ważności cech dla trzech metod (R4) jest zaimplementowany w `scripts/feature_importance.py`; wyniki i wykres opisuje [raport ważności cech](feature-importance.md), a pliki są w `results/feature-importance/`.

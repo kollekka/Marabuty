@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 from sklearn.model_selection import train_test_split
 
-from app.modeling import MODEL_FEATURES
+from app.modeling import RIDGE_FEATURES
 from app.runtime import RuntimePrediction
 from src.main import main
 from src.method import forecast
@@ -65,7 +65,7 @@ def lab4_split() -> tuple[pd.DataFrame, pd.DataFrame]:
 @pytest.fixture(scope="module")
 def vehicle(lab4_split: tuple[pd.DataFrame, pd.DataFrame]) -> dict[str, object]:
     _, test = lab4_split
-    return test.loc[ROW_INDEX, MODEL_FEATURES].to_dict()
+    return test.loc[ROW_INDEX, RIDGE_FEATURES].to_dict()
 
 
 def test_t01_forecast_matches_manual_lab4_result(

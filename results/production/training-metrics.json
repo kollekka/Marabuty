@@ -1,0 +1,24 @@
+{
+  "model_version": "lgbm-used-v1",
+  "data_version": "otomoto-2026-11-01",
+  "method": "lightgbm_log_target",
+  "interval_method": "split_conformal_mondrian_log_price_band",
+  "interval_coverage_nominal": 0.8,
+  "seed": 42,
+  "source_file": "data\\processed\\full-2026-11-01.csv",
+  "input_sha256": "AEE8C19F178AD105878B30C5BD36E6199396EB72B134B64DAB1C15429913D13F",
+  "rows_after_scope_filter": 203698,
+  "n_train": 142588,
+  "n_calibration": 30555,
+  "n_test": 30555,
+  "best_iteration": 2192,
+  "test": {
+    "mae_pln": 8857.858828798528,
+    "rmse_pln": 26909.77707163733,
+    "r2": 0.9246215258745185,
+    "mape_pct": 14.661136976190326,
+    "interval_coverage_empirical": 0.805531009654721,
+    "interval_mean_width_pln": 25485.865069545198,
+    "interval_median_width_pln": 17686.082650743774
+  }
+}

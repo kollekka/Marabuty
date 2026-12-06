@@ -31,7 +31,7 @@ import pandas as pd
 
 from app.modeling import (
     CATEGORICAL_FEATURES,
-    MODEL_FEATURES,
+    RIDGE_FEATURES,
     NUMERIC_FEATURES,
     TARGET,
     build_pipeline,
@@ -94,7 +94,7 @@ def prepare_history(
             + ", ".join(str(column) for column in duplicate_columns)
         )
 
-    required = [TARGET, *MODEL_FEATURES]
+    required = [TARGET, *RIDGE_FEATURES]
     missing_columns = [column for column in required if column not in history.columns]
     if missing_columns:
         raise ValueError(
@@ -153,7 +153,7 @@ def prepare_history(
             raise ValueError(f"Kolumna '{column}' nie ma żadnej wartości")
         categorical_values[column] = values
 
-    clean = history.loc[:, [TARGET, *MODEL_FEATURES]].copy()
+    clean = history.loc[:, [TARGET, *RIDGE_FEATURES]].copy()
     for column, values in numeric_values.items():
         clean[column] = values.to_numpy(dtype=float)
     for column, values in categorical_values.items():
@@ -167,7 +167,7 @@ def _validate_vehicle(vehicle: Mapping[str, object]) -> None:
     if not vehicle:
         raise ValueError("Puste wejście pojazdu; przekaż cechy auta")
 
-    missing = [column for column in MODEL_FEATURES if column not in vehicle]
+    missing = [column for column in RIDGE_FEATURES if column not in vehicle]
     if missing:
         raise ValueError("Brakuje cech pojazdu: " + ", ".join(missing))
 
@@ -209,7 +209,7 @@ def _vehicle_frame(vehicle: Mapping[str, object]) -> pd.DataFrame:
         else:
             text = str(value).strip()
             row[column] = text or None
-    return pd.DataFrame([row], columns=MODEL_FEATURES)
+    return pd.DataFrame([row], columns=RIDGE_FEATURES)
 
 
 def forecast(
@@ -222,7 +222,7 @@ def forecast(
     """Prognozuje cenę ofertową auta w PLN na podstawie historii ogłoszeń.
 
     ``history`` musi zawierać wyłącznie wiersze dostępne przed prognozą.
-    ``vehicle`` musi mieć wszystkie klucze z ``MODEL_FEATURES``; wartości
+    ``vehicle`` musi mieć wszystkie klucze z ``RIDGE_FEATURES``; wartości
     brakujące (``None``/``NaN``) są imputowane z historii. Nieznane kategorie
     są ignorowane przez one-hot encoding, zgodnie z ``docs/experiment.md``.
 
@@ -242,7 +242,7 @@ def forecast(
 
     pipeline = build_pipeline(alpha=alpha_value, sparse_output=False)
     pipeline.fit(
-        prepared[MODEL_FEATURES],
+        prepared[RIDGE_FEATURES],
         np.log1p(prepared[TARGET].to_numpy(dtype=float)),
     )
     prediction = float(np.expm1(pipeline.predict(features)[0]))

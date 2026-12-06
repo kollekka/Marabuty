@@ -12,7 +12,7 @@ Zespół liczy trzy osoby i pracuje w Pythonie z pandas i scikit-learn. Nie ma d
 
 ## Decyzja
 
-- Wytrenowany pipeline modelu i jego metadane przechowujemy jako pliki: `models/price-ridge.joblib` oraz `models/manifest.json`.
+- Wytrenowany model i jego metadane przechowujemy jako pliki: `models/price-lightgbm.joblib` oraz `models/manifest.json`.
 - Manifest identyfikuje model i dane treningowe oraz zawiera wymagane przez runtime pola: `model_version`, `data_version`, `method`, `target_transform="log1p"`, `features` w kolejności `MODEL_FEATURES`, `scope="Używane"`, `interval_method` i `interval_coverage` w `(0,1)`. Pola `schema_version`, `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count` i `code_commit` są opcjonalnymi metadanymi wersjonowania; obecny runtime ich nie wymaga.
 - Wyniki analiz zapisujemy w plikach CSV. Dla nowych uruchomień docelowy jest katalog `results/runs/<data_version>/<run_id>/` z `run.json`, `comparison.csv`, `observations.csv` i opcjonalnym `forecast.csv`. `run.json` zawiera wersję danych, metodę główną (`method`), listę porównywanych metod (`methods`), parametry, SHA256 wejścia, commit kodu i datę uruchomienia.
 - Migawka źródłowa i wersje modelu są niezmienne. Nowa migawka, nowy model lub nowy run dostają nowy identyfikator wersji; nie nadpisują poprzednich wyników. Zapis odbywa się przez plik tymczasowy i atomową podmianę.

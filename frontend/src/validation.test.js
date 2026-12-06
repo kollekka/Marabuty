@@ -35,9 +35,29 @@ describe("validateForm", () => {
       transmission: "Napęd na przednie koła",
       body_type: "Hatchback",
       region: "Mazowieckie",
+      damaged: null,
+      no_accident: null,
+      service_aso: null,
+      first_owner: null,
+      registered_pl: null,
+      imported: null,
       asking_price_pln: 64000,
     });
     expect(payload).not.toHaveProperty("new_used");
+  });
+
+  it("zamienia stan i historię na wartości true/false/null", () => {
+    const { errors, payload } = validateForm({
+      ...VALID_FORM,
+      damaged: "yes",
+      no_accident: "no",
+      service_aso: "unknown",
+    });
+
+    expect(errors).toEqual({});
+    expect(payload.damaged).toBe(true);
+    expect(payload.no_accident).toBe(false);
+    expect(payload.service_aso).toBeNull();
   });
 
   it("zamienia puste pola opcjonalne na null", () => {

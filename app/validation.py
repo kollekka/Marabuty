@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from app.modeling import MODEL_FEATURES
+from app.features import MODEL_FEATURES
 from app.run_metadata import PROJECT_ROOT, infer_data_version, sha256_file
 
 MANIFEST_REQUIRED_FIELDS = {
@@ -95,6 +95,7 @@ PROCESSED_REQUIRED_COLUMNS = [
     "body_type",
     "city",
     "region",
+    "new_used",
     *MODEL_FEATURES,
 ]
 PROCESSED_REQUIRED_COLUMNS = list(dict.fromkeys(PROCESSED_REQUIRED_COLUMNS))

@@ -14,22 +14,22 @@ Model danych jest opisany osobno: [model logiczny](data-model.md), [model fizycz
 | `scripts/quality_checks.py` | istnieje — Lab 3 | Sprawdza plik przetworzony: wymagane kolumny, typy, zakresy, format daty, klucze i flagi. Nie sprawdza ciągłości ani kolejności chronologicznej. |
 | `scripts/compare_methods.py` i `results/runs/` | istnieją - Lab 4/5 | Porównują baseline z Ridge na podziale train/test i zapisują metryki, obserwacje oraz `run.json` w unikalnym katalogu runu. Historyczny `results/lab4/` pozostaje bez zmian. Skrypt nie zapisuje modelu do późniejszej predykcji. |
 | `scripts/validate_files.py` | istnieje - Lab 5 | Sprawdza manifest, `run.json`, `comparison.csv`, `observations.csv` i `sample-clean.csv`: pola, typy, zakresy, klucze, daty, SHA256 i skończoność. Nie zastępuje walidatora danych treningowych #7. |
-| `scripts/train_model.py` i `models/` | istnieją - Lab 6 | Trenuje Ridge na pełnym przetworzonym zbiorze tylko dla `new_used = Używane`, kalibruje przedział i zapisuje `models/price-ridge.joblib`, `models/manifest.json` oraz `results/lab6/training-metrics.json`. |
+| `scripts/train_model.py` i `models/` | istnieją — model produkcyjny | Trenuje LightGBM na pełnym przetworzonym zbiorze tylko dla `new_used = Używane`, kalibruje przedział i zapisuje `models/price-lightgbm.joblib`, `models/manifest.json` oraz `results/production/training-metrics.json`. |
 | `src/data_loader.py` | istnieje - Lab 6 | Wczytuje i waliduje przetworzony CSV przed treningiem: brak pliku/kolumny, wartości nieliczbowe, `NaN`, zakresy, duplikaty `id` i daty. Nie imputuje. |
 | `scripts/validate_training_data.py` | istnieje - #7 | Waliduje dokładny zestaw `MODEL_FEATURES` + `price_pln`, braki, zakresy, skończoność, `new_used = Używane`, daty i opcjonalną chronologię. Jest wywoływany przez `scripts/train_model.py` przed treningiem. |
 | `app/main.py`, `app/schemas.py` | istnieją - Lab 5 | `POST /predict`, walidacja pól, porównanie ceny z przedziałem oraz odpowiedzi 400/422/500/503. Sukces wymaga zgodnego artefaktu modelu. |
 | `src/main.py` | istnieje - Lab 6, C | CLI eksportu pojedynczej wyceny do JSON: ten sam kontrakt wejścia co API, wynik z parametrami, jednostką, metodą i wersjami; ochrona przed nadpisaniem. |
-| `app/runtime.py` | istnieje - kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt `ridge-used-v1` jest dostępny. |
+| `app/runtime.py` | istnieje — kontrakt integracyjny | Wczytuje i sprawdza artefakt joblib/manifest oraz wykonuje predykcję punktową i żąda przedziału od kalibratora. Zgodny artefakt `lgbm-used-v1` jest dostępny. |
 | Formularz React | istnieje — `frontend/`, #3 | Zbiera dane auta i cenę oferty, pokazuje prognozę, przedział oraz ocenę ceny; podpowiada wartości pól i obsługuje błędy API. |
 
-Pełny eksport `data/full-2026-11-01.csv` ma 233 040 rekordów. `data/processed/sample-clean.csv` ma 25 rekordów i służy do testów technicznych. Pełny plik przetworzony `data/processed/full-2026-11-01.csv` ma 228 318 rekordów i 81 kolumn, ale pozostaje lokalnie (ok. 90 MB) i nie jest wersjonowany; SHA256 i polecenia odtworzenia są w [przetwarzaniu](processing.md). Artefakt `models/price-ridge.joblib` jest wytrenowany na pełnym zbiorze `Używane` (203 698 rekordów), a nie na próbce 25 rekordów.
+Pełny eksport `data/full-2026-11-01.csv` ma 233 040 rekordów. `data/processed/sample-clean.csv` ma 25 rekordów i służy do testów technicznych. Pełny plik przetworzony `data/processed/full-2026-11-01.csv` ma 228 318 rekordów i 81 kolumn, ale pozostaje lokalnie (ok. 90 MB) i nie jest wersjonowany; SHA256 i polecenia odtworzenia są w [przetwarzaniu](processing.md). Artefakt `models/price-lightgbm.joblib` jest wytrenowany na pełnym zbiorze `Używane` (203 698 rekordów), a nie na próbce 25 rekordów.
 
 ## UC-01 — uzyskanie wyceny i ocena ceny oferty
 
 | Element | Opis |
 |---|---|
 | Cel i wymaganie | Kupujący lub sprzedający chce poznać orientacyjną cenę używanego samochodu i ocenić, czy cena z ogłoszenia jest poniżej, w granicach czy powyżej prognozowanego przedziału. Spełnia cel R1 i R3; przedział z R2 jest potrzebny do jednoznacznej interpretacji „w okolicach”. |
-| Wejście | Parametry pojazdu: `make`, `model`, `year`, `mileage_km`; opcjonalnie `engine_cc`, `engine_power_km`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `region`; `asking_price_pln` — cena ofertowa w PLN. Dla tego przypadku `new_used` ma stałą wartość `Używane`. |
+| Wejście | Parametry pojazdu: `make`, `model`, `year`, `mileage_km`; opcjonalnie `engine_cc`, `engine_power_km`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `region`; opcjonalne flagi `damaged`, `registered_pl`, `first_owner`, `no_accident`, `service_aso`, `imported`; `asking_price_pln` — cena ofertowa w PLN. |
 | Warunek rozpoczęcia | Dostępny i zgodny ze schematem artefakt modelu wytrenowanego na pełnym zbiorze używanych aut oraz skalibrowany przedział niepewności. Użytkownik przekazuje poprawne parametry i dodatnią cenę ofertową. |
 | Przebieg | React wysyła żądanie JSON do `POST /predict` → FastAPI waliduje składnię i typy → usługa predykcji przygotowuje cechy i wylicza cenę → moduł przedziału wyznacza granice niepewności → moduł porównania zestawia `asking_price_pln` z przedziałem → API zwraca wynik. |
 | Wynik | Prognozowana cena (`estimated_price_pln`), przedział (`prediction_interval_pln.lower`, `prediction_interval_pln.upper`), ocena `below_estimate` / `around_estimate` / `above_estimate`, waluta PLN, identyfikator metody oraz wersje modelu i danych. |
@@ -44,7 +44,7 @@ Ocena ceny wynika z przedziału R2:
 - `lower_pln <= asking_price_pln <= upper_pln` → `around_estimate`;
 - `asking_price_pln > upper_pln` → `above_estimate`.
 
-Przedział jest wyznaczany metodą split conformal (`split_conformal_abs_residual`, `app/interval.py`) z nominalnym pokryciem 0,8. Na zbiorze testowym 30 555 rekordów pokrycie empiryczne wyniosło 0,802, a średnia szerokość przedziału 33 046,71 PLN. Metoda jest wstępna: poziom pokrycia, założenie wymienialności i zachowanie na skrajnych autach wymagają walidacji w [#4](https://github.com/kollekka/Marabuty/issues/4), więc R2/R3 nie są jeszcze uznane za produkcyjnie potwierdzone. Model `ridge-used-v1` na pełnym zbiorze `Używane` osiągnął na teście MAE 14 274,89 PLN, RMSE 38 889,94 PLN, R² 0,8426 i MAPE 24,32%; próg ok. 15% z R6 nadal nie jest spełniony.
+Przedział jest wyznaczany metodą Mondrian split conformal w skali `log1p` (`split_conformal_mondrian_log_price_band`, `app/interval.py`) z nominalnym pokryciem 0,8. Na zbiorze testowym 30 555 rekordów pokrycie empiryczne wyniosło 0,806, a mediana szerokości przedziału 17 686,08 PLN. Model `lgbm-used-v1` na pełnym zbiorze `Używane` osiągnął na teście MAE 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246 i MAPE 14,66%, czyli spełnia próg ok. 15% z R6. Szczegóły pokrycia w pasmach ceny opisuje [docs/interval.md](interval.md).
 
 ## Odpowiedzialności modułów
 
@@ -52,11 +52,11 @@ Przedział jest wyznaczany metodą split conformal (`split_conformal_abs_residua
 |---|---|---|
 | Formularz React | istnieje — `frontend/` | Zbiera parametry auta i cenę oferty; pokazuje odpowiedź lub komunikat walidacji/API. Nie oblicza prognozy. |
 | FastAPI `POST /predict` | istnieje — artefakt dostępny | Weryfikuje JSON/Pydantic, wywołuje runtime, mapuje błędy na HTTP i nie zwraca ceny zastępczej. |
-| Walidator `PredictRequest` | istnieje | Sprawdza wymagane pola, typy, zakresy, dodatkowe pola i cenę ofertową. `new_used` jest ustawiane serwerowo na `Używane`. |
+| Walidator `PredictRequest` | istnieje | Sprawdza wymagane pola, typy, zakresy, dodatkowe pola i cenę ofertową. Flagi stanu i historii są opcjonalne; `null` oznacza „nie wiem” i jest zamieniane na 0. |
 | `PredictionRuntime.from_files` | istnieje — kontrakt artefaktu | Wczytuje pipeline i manifest; sprawdza wymagane pola manifestu, `scope="Używane"`, `target_transform="log1p"`, dokładną kolejność `features`, niepuste identyfikatory, `interval_coverage` w `(0,1)` oraz obecność pipeline'u i kalibratora. Nie wymaga `schema_version`, `trained_at` ani typów cech — to metadane opcjonalne. Brak lub niezgodność oznacza `model_not_ready`. |
 | `PredictionRuntime.predict` | istnieje — artefakt dostępny | Wykonuje pipeline `log1p`/`expm1`, pobiera granice od kalibratora i sprawdza skończoność oraz kolejność granic. Nie sprawdza kolejności dat. |
-| `SplitConformalCalibrator` (`app/interval.py`) | istnieje — metoda wstępna | Udostępnia `predict_interval(point_prediction_pln, feature_frame)` i zwraca dodatnie granice zawierające prognozę. Kwantyl bezwzględnych reszt z osobnego zbioru kalibracyjnego; poziom 0,8 wymaga walidacji w #4. |
-| `scripts/train_model.py`, `src/model.py` | istnieją — offline | Budują pipeline, dzielą dane na train/kalibrację/test, liczą metryki i zapisują artefakt oraz manifest bez nadpisywania bez `--force`. |
+| `MondrianLogConformalCalibrator` (`app/interval.py`) | istnieje | Udostępnia `predict_interval(point_prediction_pln, feature_frame)` i zwraca dodatnie granice zawierające prognozę. Osobny kwantyl reszt w log-space dla pięciu pasm prognozowanej ceny. |
+| `scripts/train_model.py`, `src/production_model.py` | istnieją — offline | Budują model LightGBM, dzielą dane na train/kalibrację/test, liczą metryki i zapisują artefakt oraz manifest bez nadpisywania bez `--force`. Ridge pozostaje modelem odniesienia w `src/model.py`. |
 | `src/data_loader.py` | istnieje — offline | Waliduje schemat, typy, zakresy, `id` i daty przetworzonego CSV; błąd to `DataValidationError` (`ValueError`). Nie imputuje braków. |
 | Porównanie ceny z przedziałem | istnieje w endpointcie | Mapuje cenę ofertową na `below_estimate`, `around_estimate` lub `above_estimate`. |
 | `prepare_data.py`, `quality_checks.py` | istnieją — offline | Przygotowują i kontrolują zbiory treningowe. Obecna kontrola `created_at` sprawdza format ISO 8601, nie ciągłość ani sortowanie chronologiczne. |
@@ -83,9 +83,15 @@ UC-01 dotyczy pojedynczego samochodu, nie szeregu czasowego, więc nie wymaga ci
 | `transmission` | string lub null | Opcjonalne; nazwa kategorii napędu ze schematu danych. |
 | `body_type` | string lub null | Opcjonalne; nazwa kategorii nadwozia. |
 | `region` | string lub null | Opcjonalne; województwo. |
+| `damaged` | boolean lub null | Opcjonalne; ogłoszenie deklaruje uszkodzenie. |
+| `registered_pl` | boolean lub null | Opcjonalne; auto zarejestrowane w Polsce. |
+| `first_owner` | boolean lub null | Opcjonalne; pierwszy właściciel. |
+| `no_accident` | boolean lub null | Opcjonalne; bezwypadkowy. |
+| `service_aso` | boolean lub null | Opcjonalne; serwisowany w ASO. |
+| `imported` | boolean lub null | Opcjonalne; importowany. |
 | `asking_price_pln` | number | Wymagane dla R3; cena ofertowa 1 000–5 000 000 PLN. |
 
-Usługa ustawia `new_used = "Używane"`; klient nie może wywołać tego przypadku dla `Nowość`. Brakujące opcjonalne cechy są przekazywane jako braki do imputera zapisanego w pipeline. Kategorie spoza słownika mogą być obsłużone przez `OneHotEncoder(handle_unknown="ignore")`, ale niepoprawny typ lub zakres powoduje błąd walidacji.
+Zakres modelu jest ograniczony do aut `Używane`; klient nie może wybrać `Nowość`. Brakujące opcjonalne cechy są przekazywane jako braki do modelu, a flagi `null` są zamieniane na 0. Wartości `transmission` są normalizowane do postaci z danych. Kategorie spoza słownika są obsługiwane przez mapę kategorii modelu, ale niepoprawny typ lub zakres powoduje błąd walidacji.
 
 Zakresy w tabeli dotyczą danych **po czyszczeniu** (`prepare_data.py`), a nie surowej migawki. W surowym eksporcie mogą wystąpić starsze roczniki i niższe ceny; walidator API odrzuca je zgodnie z kontraktem po filtrze. To samo ograniczenie dotyczy `quality_checks.py`.
 
@@ -95,13 +101,13 @@ Przykładowa odpowiedź HTTP 200:
 
 ```json
 {
-  "estimated_price_pln": 62500.0,
-  "prediction_interval_pln": {"lower": 57000.0, "upper": 69000.0},
+  "estimated_price_pln": 71547.45,
+  "prediction_interval_pln": {"lower": 61257.85, "upper": 83565.38},
   "asking_price_pln": 64000.0,
   "comparison": "around_estimate",
   "currency": "PLN",
-  "method": "ridge_log_linear",
-  "model_version": "ridge-used-v1",
+  "method": "lightgbm_log_target",
+  "model_version": "lgbm-used-v1",
   "data_version": "otomoto-2026-11-01"
 }
 ```
@@ -112,15 +118,15 @@ Przykładowe błędy: `400 invalid_json` dla niepoprawnej składni JSON; `422 in
 
 | Obiekt | Pola / znaczenie | Zapis |
 |---|---|---|
-| `PredictRequest` | Cechy auta zgodne z tabelą żądania oraz `asking_price_pln`; `new_used` ustawione przez serwer na `Używane`. | JSON żądania HTTP; pojedyncza obserwacja wejściowa. |
+| `PredictRequest` | Cechy auta zgodne z tabelą żądania, opcjonalne flagi stanu i historii oraz `asking_price_pln`. | JSON żądania HTTP; pojedyncza obserwacja wejściowa. |
 | `PredictResponse` | `estimated_price_pln`, granice przedziału, `asking_price_pln`, etykieta R3, waluta, metoda i wersje artefaktów. | JSON odpowiedzi HTTP; nie jest zapisywany jako historia w MVP. |
-| `ModelBundle` | Wytrenowany preprocessing + Ridge oraz kalibrator przedziału. | `models/price-ridge.joblib` (wersja `ridge-used-v1`, ok. 25 kB). |
-| `ModelManifest` | `model_version`, `data_version`, `method`, `target_transform="log1p"`, uporządkowana lista `features`, `scope="Używane"`, `interval_method`, `interval_coverage`. Opcjonalne metadane: `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count`, `alpha`, `seed`, `metrics`. | `models/manifest.json`. |
-| Wyniki ewaluacji | Metryki baseline/Ridge i obserwacje testowe Lab 4, metryki treningu Lab 6 oraz `run.json` z wersją danych. | `results/lab4/`, `results/lab6/training-metrics.json` i `results/runs/<data_version>/<run_id>/`; nie są wynikami użytkownika ani historią wycen. |
+| `ModelBundle` | Wytrenowany model LightGBM z mapą kategorii oraz kalibrator przedziału. | `models/price-lightgbm.joblib` (wersja `lgbm-used-v1`, ok. 6,6 MB). |
+| `ModelManifest` | `model_version`, `data_version`, `method`, `target_transform="log1p"`, uporządkowana lista `features`, `scope="Używane"`, `interval_method`, `interval_coverage`. Opcjonalne metadane: `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count`, `best_iteration`, `seed`, `metrics`. | `models/manifest.json`. |
+| Wyniki ewaluacji | Metryki baseline/Ridge i obserwacje testowe Lab 4, metryki treningu modelu produkcyjnego oraz `run.json` z wersją danych. | `results/lab4/`, `results/production/training-metrics.json` i `results/runs/<data_version>/<run_id>/`; nie są wynikami użytkownika ani historią wycen. |
 
 Kontrakt artefaktu dla API: plik joblib zawiera mapę z obiektami `pipeline` i `interval_calibrator`. `pipeline.predict(feature_frame)` zwraca prognozę w skali `log1p(price_pln)`; API przekształca ją przez `expm1`. Kalibrator udostępnia `predict_interval(point_prediction_pln, feature_frame) -> (lower_pln, upper_pln)`. Manifest zawiera wymagane przez runtime pola: `model_version`, `data_version`, `method`, `target_transform="log1p"`, `features`, `scope="Używane"`, `interval_method` i `interval_coverage` w `(0,1)`. Brak któregokolwiek z nich oznacza `503 model_not_ready`. Pola `schema_version`, `trained_at`, `training_rows`, `input_sha256`, `source_file`, `snapshot_date`, `row_count`, `column_count` i `code_commit` są opcjonalne; obecny runtime ich nie wymaga (#11).
 
-Pola cech w modelu muszą zachować nazwy ze słownika i **kolejność `MODEL_FEATURES`** z `app/runtime.py`: `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `new_used`, `region`. Kolejność jest częścią kontraktu, bo runtime porównuje listę z manifestem. `price_pln` jest celem uczenia; dla żądania R3 oddzielna nazwa `asking_price_pln` zapobiega pomyleniu ceny oferty z celem modelu. W obecnym skrypcie Ridge `city` nie jest predyktorem.
+Pola cech w modelu muszą zachować nazwy ze słownika i **kolejność `MODEL_FEATURES`** z `app/features.py`: `year`, `mileage_km`, `engine_cc`, `engine_power_km`, `damaged`, `registered_pl`, `first_owner`, `no_accident`, `service_aso`, `imported`, `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `region`. Kolejność jest częścią kontraktu, bo runtime porównuje listę z manifestem. `price_pln` jest celem uczenia; dla żądania R3 oddzielna nazwa `asking_price_pln` zapobiega pomyleniu ceny oferty z celem modelu.
 
 ## Diagram granic i przepływu danych
 
@@ -138,8 +144,8 @@ flowchart LR
         Clean["data/processed/*.csv"]
         Compare["compare_methods.py<br/>ISTNIEJE"]
         Runs["results/runs/&lt;data_version&gt;/&lt;run_id&gt;/<br/>run.json + CSV<br/>ISTNIEJE"]
-        Train["Trening pełnego modelu<br/>PLANOWANY"]
-        Bundle["price-ridge.joblib<br/>manifest.json<br/>PLANOWANE"]
+        Train["Trening pełnego modelu<br/>ISTNIEJE"]
+        Bundle["price-lightgbm.joblib<br/>manifest.json<br/>ISTNIEJE"]
         Raw -->|"CSV: ogłoszenia źródłowe"| Prep
         Prep -->|"CSV: rekordy przetworzone"| Checks
         Checks -->|"CSV po PASS"| Clean
@@ -149,17 +155,17 @@ flowchart LR
         Train -->|"pipeline + metadane wersji"| Bundle
     end
 
-    subgraph Web["Własny system — aplikacja webowa, PLANOWANA"]
+    subgraph Web["Własny system — aplikacja webowa, ISTNIEJE"]
         UI["React: formularz i wynik"]
         API["FastAPI: POST /predict"]
         Validator["Walidator PredictRequest"]
         Runtime["PredictionRuntime"]
-        Estimator["Pipeline Ridge<br/>PLANOWANY"]
-        Interval["IntervalCalibrator<br/>PLANOWANY"]
+        Estimator["LightGBMPriceModel<br/>ISTNIEJE"]
+        Interval["MondrianLogConformalCalibrator<br/>ISTNIEJE"]
         Comparator["Porównanie ceny<br/>w endpointcie"]
         UI -->|"JSON: parametry auta + asking_price_pln"| API
         API -->|"żądanie"| Validator
-        Validator -->|"poprawne cechy, new_used=Używane"| Runtime
+        Validator -->|"poprawne cechy i flagi"| Runtime
         Bundle -->|"joblib + manifest"| Runtime
         Runtime -->|"cechy modelu"| Estimator
         Estimator -->|"prognoza punktowa"| Interval
@@ -189,7 +195,7 @@ sequenceDiagram
     participant API as FastAPI POST /predict
     participant V as Walidator PredictRequest
     participant R as PredictionRuntime
-    participant M as Pipeline Ridge + IntervalCalibrator
+    participant M as LightGBM + MondrianCalibrator
     participant C as Porównanie ceny (main.py)
     participant FS as Magazyn plików (wariant poza MVP)
 
@@ -207,7 +213,7 @@ sequenceDiagram
         UI-->>U: komunikat o niepoprawnym polu
     else dane poprawne
         V-->>API: poprawne cechy
-        API->>API: ustaw new_used=Używane, oddziel asking_price_pln
+        API->>API: oddziel asking_price_pln od cech modelu
         API->>R: from_files(model_dir) — tylko pierwsze żądanie
         R->>R: wczytaj joblib + manifest i sprawdź kontrakt
         alt model lub kalibrator niedostępny
@@ -242,7 +248,7 @@ sequenceDiagram
     end
 ```
 
-Komunikaty wymagające kontraktu interfejsu: `POST /predict` i pola żądania, ustawienie `new_used="Używane"` po stronie API, pola odpowiedzi `estimated_price_pln`, `prediction_interval_pln`, `asking_price_pln`, `comparison`, `currency`, `method`, `model_version`, `data_version` oraz kody `400`, `422`, `503`, `500`. Zapis jest poza MVP (ADR-001); blok `opt` pokazuje wyłącznie wymaganą reakcję, gdyby historia wycen została dodana.
+Komunikaty wymagające kontraktu interfejsu: `POST /predict` i pola żądania, normalizacja `transmission` oraz zamiana `null` w flagach na 0, pola odpowiedzi `estimated_price_pln`, `prediction_interval_pln`, `asking_price_pln`, `comparison`, `currency`, `method`, `model_version`, `data_version` oraz kody `400`, `422`, `503`, `500`. Zapis jest poza MVP (ADR-001); blok `opt` pokazuje wyłącznie wymaganą reakcję, gdyby historia wycen została dodana.
 
 ### Przepływ danych
 
@@ -257,9 +263,9 @@ flowchart LR
         Raw["data/full-2026-11-01.csv<br/>ISTNIEJE: 233 040 rekordów, 103 kolumny"]
         Prep["prepare_data.py<br/>ISTNIEJE"]
         Checks["quality_checks.py<br/>ISTNIEJE"]
-        Clean["data/processed/*.csv<br/>ISTNIEJE: 25 rekordów; pełny plik PLANOWANY"]
-        Train["Trening pełnego modelu<br/>PLANOWANY"]
-        Bundle["price-ridge.joblib + manifest.json<br/>PLANOWANE"]
+        Clean["data/processed/*.csv<br/>ISTNIEJE: 25 rekordów; pełny plik ISTNIEJE"]
+        Train["Trening pełnego modelu<br/>ISTNIEJE"]
+        Bundle["price-lightgbm.joblib + manifest.json<br/>ISTNIEJE"]
         Compare["compare_methods.py<br/>ISTNIEJE"]
         Runs["results/runs/&lt;data_version&gt;/&lt;run_id&gt;/<br/>run.json + CSV<br/>ISTNIEJE"]
     end
@@ -269,8 +275,8 @@ flowchart LR
         API["FastAPI POST /predict<br/>ISTNIEJE"]
         Validator["Walidator PredictRequest<br/>ISTNIEJE"]
         Runtime["PredictionRuntime<br/>ISTNIEJE — czeka na artefakt"]
-        Pipeline["Pipeline Ridge<br/>PLANOWANY"]
-        Calibrator["IntervalCalibrator<br/>PLANOWANY"]
+        Pipeline["LightGBMPriceModel<br/>ISTNIEJE"]
+        Calibrator["MondrianLogConformalCalibrator<br/>ISTNIEJE"]
         Comparator["Porównanie ceny<br/>ISTNIEJE w endpointcie"]
         NoStore["Brak zapisu w MVP<br/>ADR-001"]
     end
@@ -284,10 +290,10 @@ flowchart LR
     Clean -->|"CSV: 25 rekordów, podział 80/20 lub 70/30"| Compare
     Compare -->|"CSV + run.json: data_version, created_at"| Runs
     User -->|"parametry auta i asking_price_pln"| UI
-    UI -->|"JSON: make, model, year, mileage_km, ..., asking_price_pln"| API
+    UI -->|"JSON: parametry auta, flagi, asking_price_pln"| API
     API -->|"JSON"| Validator
     Validator -->|"poprawne cechy"| API
-    API -->|"cechy + new_used=Używane"| Runtime
+    API -->|"cechy + flagi"| Runtime
     Bundle -->|"joblib + manifest"| Runtime
     Runtime -->|"DataFrame cech"| Pipeline
     Pipeline -->|"prognoza punktowa w PLN"| Calibrator
@@ -301,7 +307,7 @@ flowchart LR
     Runs -.->|"raport ewaluacji i świeżości"| User
 ```
 
-Formaty na strzałkach: CSV źródłowy ma 103 kolumny (`id`, `created_at`, `make`, `model`, ..., `price_pln`, `new_used`), plik po przetworzeniu ma 81 kolumn, a żądanie i odpowiedź API są w JSON. Próbka 25 rekordów nie ma braków w komórkach; pełny zbiór ma 4 057 braków `gearbox`, które obsługuje imputer pipeline'u. Model jest trenowany wyłącznie na `new_used = "Używane"`.
+Formaty na strzałkach: CSV źródłowy ma 103 kolumny (`id`, `created_at`, `make`, `model`, ..., `price_pln`, `new_used`), plik po przetworzeniu ma 81 kolumn, a żądanie i odpowiedź API są w JSON. Próbka 25 rekordów nie ma braków w komórkach; w pełnym zbiorze brakujące wartości `gearbox` są uzupełniane kategorią `Nieznana` przed treningiem. Model jest trenowany wyłącznie na `new_used = "Używane"`.
 
 Świeżość danych: odbiorca API poznaje datę migawki z `data_version` w odpowiedzi i manifeście (np. `otomoto-2026-11-01`), a wersję modelu z `model_version`. Data pliku źródłowego jest też w nazwie `full-2026-11-01.csv`. Nowe wyniki ewaluacji trafiają do `results/runs/<data_version>/<run_id>/`, gdzie `run.json` zawiera `data_version`, `created_at`, SHA256 wejścia i parametry runu. Ten sam `run.json` jest źródłem informacji o świeżości w [`docs/diagrams/dataflow.mmd`](diagrams/dataflow.mmd). Historyczne katalogi `results/lab4/` i `results/lab4/sensitivity/` również mają `run.json` dopisany retroaktywnie. Wynik treningu Lab 6 ma `data_version`, `input_sha256` i `trained_at` w manifeście oraz `results/lab6/training-metrics.json`.
 
@@ -326,7 +332,7 @@ Przegląd pracy A (B4) i przegląd C5: [#9](https://github.com/kollekka/Marabuty
 - Nazwy cech i jednostki w żądaniu pochodzą ze słownika danych: przebieg w km, pojemność w cm³, moc w KM, rok jako liczba całkowita. `price_pln` pozostaje celem, a wejściowa cena ofertowa ma osobną nazwę `asking_price_pln`.
 - Ridge w `scripts/compare_methods.py` używa czterech cech liczbowych oraz `make`, `model`, `fuel_type`, `gearbox`, `transmission`, `body_type`, `new_used` i `region`. Nie używa `city`; architektura również go nie deklaruje jako wejścia UC-01.
 - Zbiór i UC-01 są ograniczone do aut `Używane`. `scripts/train_model.py` jawnie filtruje `new_used = "Używane"` (203 698 rekordów), a `src/data_loader.py` odrzuca zbiór z innym zakresem przez `validate_training_frame`. Wyników Lab 4 z próbki nie należy przedstawiać jako wyniku modelu trenowanego tylko na autach używanych.
-- Lab 4 zwraca prognozę punktową i nie zawiera kalibracji przedziału. Artefakt Lab 6 dodaje skalibrowany przedział split conformal; metodę, pokrycie nominalne 0,8 i wynik empiryczny 0,802 na pełnym zbiorze opisuje [`docs/interval.md`](interval.md).
+- Lab 4 zwraca prognozę punktową i nie zawiera kalibracji przedziału. Model produkcyjny dodaje skalibrowany przedział Mondrian split conformal; metodę, pokrycie nominalne 0,8 i wynik empiryczny 0,806 na pełnym zbiorze opisuje [`docs/interval.md`](interval.md).
 - Wymaganie R4 mówi o co najmniej trzech porównanych metodach i rankingu cech; wyniki Lab 4 obejmują baseline i Ridge. Ranking dla Ridge, lasu losowego i HistGradientBoosting wraz z wykresem opisuje [`docs/feature-importance.md`](feature-importance.md), a wyniki znajdują się w `results/feature-importance/`.
 - Obecne `quality_checks.py` sprawdza format `created_at`, nie ciągłość ani kolejność. Dla pojedynczego wejścia samochodu nie jest to potrzebne; ewentualna kontrola chronologii należy do walidacji danych treningowych.
 - R5 jest zaimplementowane dla żądania: API zwraca 400/422 dla niepoprawnych danych, a dla poprawnego żądania i zgodnego artefaktu zwraca 200 z prognozą i przedziałem. Brak artefaktu nadal kończy się 503. `quality_checks.py` waliduje plik CSV, a `src/data_loader.py` robi to przed treningiem; nie zastępują walidacji żądania.

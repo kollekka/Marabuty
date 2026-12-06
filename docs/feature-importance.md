@@ -58,8 +58,9 @@ ranking kategorii jest przybliżony.
 
 Las losowy ma najniższe MAE, HistGradientBoosting najlepsze MAPE, a Ridge
 najniższe RMSE i najwyższe R². Wszystkie trzy modele są wyraźnie lepsze od
-baseline. Żaden nie osiąga progu MAPE ok. 15% z R6; najlepszy wynik to
-21,68%.
+baseline. W tym porównaniu na 12 cechach żaden nie osiąga progu MAPE ok. 15%;
+najlepszy wynik to 21,68%. Model produkcyjny LightGBM z 17 cechami osiąga
+14,66% MAPE na pełnym zbiorze — szczegóły w [docs/model.md](model.md).
 
 ## Ranking cech
 
@@ -135,6 +136,30 @@ Ponowne uruchomienie tworzy nowy katalog i nie nadpisuje poprzedniego runu.
 Wszystkie parametry są zapisane w `run.json`; ten sam plik wejściowy i te
 same parametry dają ten sam wynik (modele mają stałe `random_state`).
 
+## Ważność cech modelu produkcyjnego
+
+Model produkcyjny LightGBM korzysta z 17 cech opisanych w
+[docs/model.md](model.md). Poniżej ranking według sumarycznego zysku
+(`gain`) z artefaktu `lgbm-used-v1`:
+
+| Cecha | Udział w zysku |
+|---|---:|
+| `year` | 52,2% |
+| `engine_power_km` | 14,1% |
+| `model` | 12,0% |
+| `gearbox` | 7,8% |
+| `mileage_km` | 5,5% |
+| `damaged` | 2,7% |
+| `engine_cc` | 2,2% |
+| `make` | 1,5% |
+| `transmission` | 0,5% |
+| `region` | 0,3% |
+
+Pozostałe cechy (flagi historii, paliwo, nadwozie) mają mniejszy udział w
+podziałach, ale razem poprawiają wynik. Rok produkcji dominuje, bo jest
+najsilniejszym przybliżeniem wieku i standardu auta. Moc, model i skrzynia
+biegów różnicują segment rynku. `damaged` jest najważniejszą flagą stanu.
+
 ## Ograniczenia
 
 - Jedna migawka danych i jeden losowy podział; brak walidacji na innym
@@ -143,7 +168,8 @@ same parametry dają ten sam wynik (modele mają stałe `random_state`).
   MDI faworyzuje cechy o wielu unikalnych wartościach, a permutation
   importance zależy od próbki testowej.
 - Ważność mierzy użycie cechy przez model, nie wpływ przyczynowy na cenę.
-- MAPE najlepszego modelu (21,68%) nadal przekracza próg R6 ok. 15%.
+- W porównaniu na 12 cechach najlepsze MAPE wynosi 21,68%; model produkcyjny
+  LightGBM z dodatkowymi flagami osiąga 14,66%.
 - Pełny przetworzony plik jest generowany lokalnie; bez niego skrypt można
   uruchomić na próbce, ale zapisze `sample_limited: true` i wynik nie będzie
   reprezentatywny.

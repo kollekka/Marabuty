@@ -44,7 +44,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.modeling import MODEL_FEATURES, TARGET, compute_metrics
+from app.modeling import RIDGE_FEATURES, TARGET, compute_metrics
 from src.method import MIN_HISTORY_ROWS, forecast
 
 DATA_VERSION = "otomoto-2026-11-01-sample"
@@ -149,7 +149,7 @@ def read_csv(path: Path) -> pd.DataFrame:
 
 
 def validate_sample(sample: pd.DataFrame) -> None:
-    missing = [column for column in ["id", "created_at", TARGET, *MODEL_FEATURES] if column not in sample.columns]
+    missing = [column for column in ["id", "created_at", TARGET, *RIDGE_FEATURES] if column not in sample.columns]
     if missing:
         raise ValueError(f"Brak wymaganych kolumn w próbce: {', '.join(missing)}")
     if sample.empty:
@@ -157,7 +157,7 @@ def validate_sample(sample: pd.DataFrame) -> None:
     duplicate_ids = int(sample["id"].duplicated().sum())
     if duplicate_ids:
         raise ValueError(f"Próbka zawiera {duplicate_ids} zduplikowanych id")
-    missing_values = int(sample[["id", "created_at", TARGET, *MODEL_FEATURES]].isna().sum().sum())
+    missing_values = int(sample[["id", "created_at", TARGET, *RIDGE_FEATURES]].isna().sum().sum())
     if missing_values:
         raise ValueError(f"Próbka zawiera {missing_values} braków w wymaganych kolumnach")
     if (sample[TARGET] <= 0).any():
@@ -267,7 +267,7 @@ def compare_split(
         if set(test["id"]) & set(train["id"]):
             raise ValueError("Zbiory train i test nie są rozłączne")
 
-        vehicle = vehicle_row[MODEL_FEATURES].to_dict()
+        vehicle = vehicle_row[RIDGE_FEATURES].to_dict()
         prediction = forecast(
             train,
             vehicle,

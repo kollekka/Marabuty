@@ -9,6 +9,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
     StrictInt,
     StrictStr,
     field_validator,
@@ -36,6 +37,12 @@ class PredictRequest(BaseModel):
     transmission: Optional[StrictStr] = Field(default=None, min_length=1, max_length=100)
     body_type: Optional[StrictStr] = Field(default=None, min_length=1, max_length=100)
     region: Optional[StrictStr] = Field(default=None, min_length=1, max_length=100)
+    damaged: Optional[StrictBool] = None
+    registered_pl: Optional[StrictBool] = None
+    first_owner: Optional[StrictBool] = None
+    no_accident: Optional[StrictBool] = None
+    service_aso: Optional[StrictBool] = None
+    imported: Optional[StrictBool] = None
     asking_price_pln: float = Field(ge=1_000, le=5_000_000, allow_inf_nan=False)
 
     @field_validator(

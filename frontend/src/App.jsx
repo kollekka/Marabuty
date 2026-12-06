@@ -44,6 +44,21 @@ const COMPARISON_LABELS = {
   },
 };
 
+const CONDITION_FIELDS = [
+  { name: "damaged", label: "Uszkodzony" },
+  { name: "no_accident", label: "Bezwypadkowy" },
+  { name: "service_aso", label: "Serwisowany w ASO" },
+  { name: "first_owner", label: "Pierwszy właściciel" },
+  { name: "registered_pl", label: "Zarejestrowany w Polsce" },
+  { name: "imported", label: "Importowany" },
+];
+
+const TRI_STATE_OPTIONS = [
+  { value: "unknown", label: "Nie wiem" },
+  { value: "yes", label: "Tak" },
+  { value: "no", label: "Nie" },
+];
+
 const currency = new Intl.NumberFormat("pl-PL", {
   style: "currency",
   currency: "PLN",
@@ -389,6 +404,37 @@ export default function App() {
                   options={REGION_SUGGESTIONS}
                 />
               </Field>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Stan i historia</legend>
+            <div className="grid">
+              {CONDITION_FIELDS.map((field) => (
+                <Field
+                  key={field.name}
+                  label={field.label}
+                  htmlFor={field.name}
+                  error={errors[field.name]}
+                >
+                  <select
+                    id={field.name}
+                    name={field.name}
+                    value={form[field.name]}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(errors[field.name])}
+                    aria-describedby={
+                      errors[field.name] ? `${field.name}-error` : undefined
+                    }
+                  >
+                    {TRI_STATE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
             </div>
           </fieldset>
 
