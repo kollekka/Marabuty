@@ -1,6 +1,6 @@
 # Realizacja MVP (Lab 6)
 
-Dokument zbiera kontrakt zespołu i wyniki realizacji. Sekcje 1 i 4 oraz podsekcję odtworzenia w sekcji 3 opracował `kollekka` (Adrian Świeca; dane, walidacja, konfiguracja). Sekcje 2–3 uzupełnił `Hjartlos` (Bartłomiej Taper; interfejs, integracja), a sekcję 5 `MrKabas` (Kacper Stopa; metoda i ocena usprawnienia).
+Dokument zbiera kontrakt i wyniki realizacji MVP: zakres, moduły, uruchomienie, integrację, przegląd metody oraz znane ograniczenia.
 
 ## 1. Zakres i powiązana dokumentacja
 
@@ -12,11 +12,11 @@ Powiązane dokumenty: [problem i wymagania](problem.md), [dane](data.md), [słow
 
 ### Moduły i pliki
 
-| Osoba | Moduł | Pliki | Odpowiedzialność |
-|---|---|---|---|
-| Adrian Świeca | dane i walidacja | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py` | Wczytanie i walidacja przetworzonego CSV, przygotowanie danych, kontrole jakości, konfiguracja zależności. |
-| Kacper Stopa | metoda i ocena | `scripts/compare_methods.py`, `scripts/train_model.py`, `src/production_model.py`, `src/method.py`, `app/interval.py` | LightGBM na `log1p(price_pln)`, model odniesienia Ridge, kalibrator przedziału, metryki i trening artefaktu. |
-| Bartłomiej Taper | interfejs i integracja | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `frontend/`, `README.md` | `POST /predict`, CLI eksportu, formularz React, walidacja żądania, mapowanie błędów, wczytanie artefaktu i dokumentacja uruchomienia. |
+| Moduł | Pliki | Zakres |
+|---|---|---|
+| dane i walidacja | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py` | Wczytanie i walidacja przetworzonego CSV, przygotowanie danych, kontrole jakości, konfiguracja zależności. |
+| metoda i ocena | `scripts/compare_methods.py`, `scripts/train_model.py`, `src/production_model.py`, `src/method.py`, `app/interval.py` | LightGBM na `log1p(price_pln)`, model odniesienia Ridge, kalibrator przedziału, metryki i trening artefaktu. |
+| interfejs i integracja | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `frontend/`, `README.md` | `POST /predict`, CLI eksportu, formularz React, walidacja żądania, mapowanie błędów, wczytanie artefaktu i dokumentacja uruchomienia. |
 
 ### Funkcje i sygnatury
 
@@ -77,9 +77,9 @@ Zależności są w `requirements.txt`, a testowe w `requirements-dev.txt`. Zmien
 
 ### Gałęzie
 
-- `feature/data-validation` — Adrian Świeca: dane, walidacja, konfiguracja.
-- `feature/method` — Kacper Stopa: metoda, kalibrator i trening.
-- `feature/interface` — Bartłomiej Taper: interfejs, eksport i README.
+- `feature/data-validation` — dane, walidacja, konfiguracja.
+- `feature/method` — metoda, kalibrator i trening.
+- `feature/interface` — interfejs, eksport i README.
 - `feature/model-integration` — integracja artefaktu z `POST /predict` (#2).
 
 ## 2. Uruchomienie i integracja
@@ -129,14 +129,13 @@ JSON z polami `make`, `model`, `year`, `mileage_km`, opcjonalnie
 
 ### Weryfikacja
 
-Sprawdzona wersja: commit `daafb0d`, po scaleniu `src/method.py`
-i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
+Sprawdzona wersja: tag `v1.1.0`.
 
 | Sprawdzenie | Wynik |
 |---|---|
-| `python -m pytest -q` | 79 passed |
+| `python -m pytest -q` | 91 passed |
 | `python -m src.main --input data/test/forecast-request.json --output <temp>` | kod 0, prognoza ok. 71 547,45 PLN, przedział ok. 61 257,85–83 565,38 PLN, `around_estimate` |
-| `npm test` w `frontend/` | 10 passed |
+| `npm test` w `frontend/` | 11 passed |
 | `npm run build` w `frontend/` | kod 0 |
 | `POST /predict` dla próbki z sekcji 1 | HTTP 200, dodatnia prognoza i przedział |
 
@@ -144,15 +143,15 @@ i PR #17 (commit `a09d403`). Weryfikacja: Bartłomiej Taper.
 
 ### 3.1. Zadania i rezultaty
 
-| Osoba | Zakres | Issues / PR | Rezultat |
-|---|---|---|---|
-| Adrian Świeca | dane, walidacja, konfiguracja | [#6](https://github.com/kollekka/Marabuty/issues/6), [#9](https://github.com/kollekka/Marabuty/issues/9), [#13](https://github.com/kollekka/Marabuty/issues/13), [PR #14](https://github.com/kollekka/Marabuty/pull/14) | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py`, `requirements.txt`, `.env.example`, `.gitignore`; sekcje 1 i 4 oraz odtworzenie 3.2 |
-| Kacper Stopa | metoda, kalibrator, ocena | [#1](https://github.com/kollekka/Marabuty/issues/1), [#4](https://github.com/kollekka/Marabuty/issues/4), [#5](https://github.com/kollekka/Marabuty/issues/5), [#8](https://github.com/kollekka/Marabuty/issues/8), [#11](https://github.com/kollekka/Marabuty/issues/11), [PR #16](https://github.com/kollekka/Marabuty/pull/16) | `src/method.py`, `tests/test_method.py`, `scripts/train_model.py`, `app/interval.py`, `scripts/feature_importance.py`, `scripts/validate_files.py`; sekcja 5 |
-| Bartłomiej Taper | interfejs, eksport, integracja, README | [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit `f5a1967`, commit `daafb0d` | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `tests/test_main.py`, `frontend/`, `scripts/validate_training_data.py`, `tests/test_training_validation.py`, README, sekcje 2–3 |
+| Obszar | Issues / PR | Rezultat |
+|---|---|---|
+| dane, walidacja, konfiguracja | [#6](https://github.com/kollekka/Marabuty/issues/6), [#9](https://github.com/kollekka/Marabuty/issues/9), [#13](https://github.com/kollekka/Marabuty/issues/13), [PR #14](https://github.com/kollekka/Marabuty/pull/14) | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py`, `requirements.txt`, `.env.example`, `.gitignore`; sekcje 1 i 4 oraz odtworzenie 3.2 |
+| metoda, kalibrator, ocena | [#1](https://github.com/kollekka/Marabuty/issues/1), [#4](https://github.com/kollekka/Marabuty/issues/4), [#5](https://github.com/kollekka/Marabuty/issues/5), [#8](https://github.com/kollekka/Marabuty/issues/8), [#11](https://github.com/kollekka/Marabuty/issues/11), [PR #16](https://github.com/kollekka/Marabuty/pull/16) | `src/method.py`, `tests/test_method.py`, `scripts/train_model.py`, `app/interval.py`, `scripts/feature_importance.py`, `scripts/validate_files.py`; sekcja 5 |
+| interfejs, eksport, integracja, README | [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit `f5a1967`, commit `daafb0d` | `app/main.py`, `app/schemas.py`, `app/runtime.py`, `src/main.py`, `tests/test_main.py`, `frontend/`, `scripts/validate_training_data.py`, `tests/test_training_validation.py`, README, sekcje 2–3 |
 
-### 3.2. Odtworzenie według README (weryfikacja Adriana Świecy)
+### 3.2. Odtworzenie według README — zapis historyczny
 
-Odtworzenie wykonano 2026-11-29 przez Adriana Świecę (nie autora integracji) w czystym katalogu `%TEMP%\baramuty-repro`, do którego skopiowano pliki repozytorium bez `.git`, `.venv`, `__pycache__`, `.pytest_cache` i bez dużych plików `full-2026-11-01.csv`. Użyto Pythona 3.13.5 i nowego środowiska `.venv`.
+Odtworzenie wykonano 2026-11-29 w czystym katalogu `%TEMP%\baramuty-repro`, do którego skopiowano pliki repozytorium bez `.git`, `.venv`, `__pycache__`, `.pytest_cache` i bez dużych plików `full-2026-11-01.csv`. Użyto Pythona 3.13.5 i nowego środowiska `.venv`. Tabela pokazuje historyczny stan odtworzenia; aktualny wynik testów to **91 passed**.
 
 | Krok z README | Oczekiwany wynik | Otrzymany wynik |
 |---|---|---|
@@ -164,7 +163,7 @@ Odtworzenie wykonano 2026-11-29 przez Adriana Świecę (nie autora integracji) w
 
 Brakujące lub niejasne kroki: README nie mówił wprost, że pełny plik do treningu jest lokalny i trzeba go najpierw odtworzyć; uzupełniono to w sekcji „Lab 6” README i w [przetwarzaniu](processing.md). Polecenie API zakłada domyślny katalog `models/`; alternatywę `MODEL_DIR` opisuje `.env.example`. Poza tym kroki z README wystarczyły do uruchomienia testów i API bez ręcznych poprawek.
 
-### 3.3. Przegląd PR od Kacpra Stopy
+### 3.3. Przegląd metody i testów
 
 Sprawdzono moduł `src/method.py` i testy `tests/test_method.py` z commita
 `b2396be` ([PR #16](https://github.com/kollekka/Marabuty/pull/16)):
@@ -187,26 +186,26 @@ Sprawdzono moduł `src/method.py` i testy `tests/test_method.py` z commita
 
 Wniosek: PR spełnia kryteria odbioru; brak uwag krytycznych.
 
-## 4. Znane ograniczenia i otwarte zadania
+## 4. Znane ograniczenia
 
-- Pełny przetworzony zbiór `data/processed/full-2026-11-01.csv` (228 318 rekordów, 81 kolumn, ok. 90 MB) pozostaje lokalnie i nie trafia do repozytorium. Sposób odtworzenia, rozmiar i SHA256 `383ACA4D…9ED55` opisuje [przetwarzanie](processing.md). Artefakt `models/price-lightgbm.joblib` ma ok. 6,6 MB i jest wersjonowany. Zadań pilnuje [#6](https://github.com/kollekka/Marabuty/issues/6).
+- Pełny przetworzony zbiór `data/processed/full-2026-11-01.csv` (228 318 rekordów, 81 kolumn, ok. 90 MB) pozostaje lokalnie i nie trafia do repozytorium. Sposób odtworzenia, rozmiar i SHA256 `383ACA4D…9ED55` opisuje [przetwarzanie](processing.md). Artefakt `models/price-lightgbm.joblib` ma ok. 6,6 MB i jest wersjonowany.
 - Model jest trenowany na jednej migawce z 2026-11-01 i cenach ofertowych, a nie transakcyjnych. Wynik jest orientacyjny i nie pozwala prognozować zmian cen w czasie. Na teście pełnego zbioru MAE wynosi 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, a MAPE 14,66%, więc próg ok. 15% z R6 jest spełniony.
-- Przedział niepewności jest wstępnie kalibrowany na zbiorze kalibracyjnym (split conformal). Poziom pokrycia i metodę trzeba zweryfikować na pełnym zbiorze; zadanie [#4](https://github.com/kollekka/Marabuty/issues/4) pozostaje otwarte.
+- Przedział niepewności jest wyznaczany metodą Mondrian split conformal na zbiorze kalibracyjnym. Pokrycie empiryczne na pełnym zbiorze wynosi 0,806 przy nominalnym 0,8; szczegóły opisuje [docs/interval.md](interval.md).
 - Formularz React istnieje w `frontend/` i realizuje UC-01 (#3): walidację, wywołanie `POST /predict`, prognozę, przedział i ocenę oferty. Interfejs jest uruchamiany przez Vite i proxuje żądania do API.
 - Ranking ważności cech dla trzech metod (R4) jest zaimplementowany w `scripts/feature_importance.py`; wyniki i wykres opisuje [raport ważności cech](feature-importance.md), a pliki są w `results/feature-importance/`.
-- Walidacja schematu manifestu i plików wynikowych jest częścią runtime, ale pełny walidator z testami pozostaje w [#11](https://github.com/kollekka/Marabuty/issues/11).
-- Walidator danych treningowych z filtrem `new_used = Używane` i kontrolą chronologii jest w [#7](https://github.com/kollekka/Marabuty/issues/7). Obecny `src/data_loader.py` sprawdza schemat, zakresy, typy, `id` i daty, a filtrowanie `Używane` wykonuje skrypt treningowy.
-- Metadane świeżości (`generated_at`, `data_version`) w wynikach Lab 4 pozostają zadaniem [#8](https://github.com/kollekka/Marabuty/issues/8).
-- `gearbox = Półautomatyczna` jest dopuszczone przez loader danych treningowych, ale API odrzuca tę wartość (`app/schemas.py`), bo nie występuje w migawce ani w słowniku jako zaobserwowana kategoria. Decyzję o ewentualnym usunięciu z loadera zostawia [#11](https://github.com/kollekka/Marabuty/issues/11).
+- Walidacja schematu manifestu i plików wynikowych jest częścią runtime i `scripts/validate_files.py`.
+- Walidator danych treningowych z filtrem `new_used = Używane` i kontrolą chronologii jest w `scripts/validate_training_data.py`; `src/data_loader.py` sprawdza schemat, zakresy, typy, `id` i daty, a filtrowanie `Używane` wykonuje skrypt treningowy.
+- Metadane świeżości (`generated_at`, `data_version`) są zapisywane w `run.json` i manifeście modelu.
+- `gearbox = Półautomatyczna` jest dopuszczone przez loader danych treningowych, ale API przyjmuje wyłącznie `Manualna` i `Automatyczna`, bo tylko te wartości występują w migawce.
 - Ciągłość i kolejność dat nie są wymagane dla pojedynczego żądania UC-01. Loader może je sprawdzić opcjonalnie (`require_ordered_dates`, okno `min_created_at`/`max_created_at`).
 
 ## 5. Ocena usprawnienia implementacji
 
-**Autor:** `MrKabas` (metoda i ocena).
+**Zakres:** metoda i ocena jakości.
 
 ### Sprawdzony fragment i powód wyboru
 
-Fragment: `prepare_history` w `src/method.py` — walidacja historii i budowa ramki wejściowej dla pipeline'u. Wybrałem go, bo jest wykonywany przed każdym `forecast`, a w wersji początkowej te same kolumny były przetwarzane dwa razy: raz na potrzeby kontroli danych, drugi raz przy budowie ramki dla modelu. Było to powielone obliczenie: pięć kolumn liczbowych przechodziło `pd.to_numeric`, a osiem kolumn kategorycznych `astype("string").str.strip()` w obu etapach. Fragment nie zawiera dopasowania Ridge, więc jego czas można zmierzyć osobno i nie jest ukryty za kosztem uczenia.
+Fragment: `prepare_history` w `src/method.py` — walidacja historii i budowa ramki wejściowej dla pipeline'u. Wybrałem go, bo jest wykonywany przed każdym `forecast`, a w wersji początkowej te same kolumny były przetwarzane dwa razy: raz na potrzeby kontroli danych, drugi raz przy budowie ramki dla modelu. Było to powielone obliczenie: pięć kolumn liczbowych przechodziło `pd.to_numeric`, a osiem kolumn kategorycznych `astype("string").str.strip()` w obu etapach. Fragment nie zawiera dopasowania modelu, więc jego czas można zmierzyć osobno i nie jest ukryty za kosztem uczenia.
 
 ### Zmiana i porównanie przed/po
 
@@ -227,7 +226,7 @@ Mediana spadła z 49,25 ms do 28,86 ms, czyli o 20,39 ms (−41,4%; około 1,71�
 - Próbka: pierwsze 20 000 wierszy pełnego przetworzonego zbioru; plik pozostaje lokalny i jest ignorowany przez git, zgodnie z `docs/processing.md`. Ten sam plik i ta sama liczba wierszy były użyte przed i po zmianie.
 - Odcisk `pd.util.hash_pandas_object(prepared, index=True).sum()` jest identyczny przed i po: `12864515683809338685`. Oznacza to, że przygotowana ramka ma te same wartości i ten sam układ wierszy.
 - `python -m pytest tests/test_method.py -q` → 9 passed; wynik dla `row_index=8` nadal wynosi 10 932,13 PLN, zgodnie z ręcznym rachunkiem z `docs/experiment.md`.
-- `python -m pytest -q` → 73 passed. Testy błędów (pusta i za krótka historia, puste wejście, tekst i cena niedodatnia, niepoprawne pole pojazdu) nadal przechodzą, więc kontrola danych nie została osłabiona.
+- Pełny zestaw w stanie pomiaru: 73 passed (historycznie; obecnie 91 passed). Testy błędów (pusta i za krótka historia, puste wejście, tekst i cena niedodatnia, niepoprawne pole pojazdu) nadal przechodzą, więc kontrola danych nie została osłabiona.
 - Odtworzenie pomiaru: `python scripts/benchmark_method.py data/processed/full-2026-11-01.csv --rows 20000 --repeats 7`.
 
-Ograniczenie: pomiar dotyczy jednej maszyny i jednej próbki; nie jest benchmarkiem całego API ani gwarancją takiego samego zysku na innym sprzęcie. Nie zmieniano metody Ridge ani wyniku modelu — zmiana dotyczy tylko sposobu przygotowania tej samej ramki wejściowej.
+Ograniczenie: pomiar dotyczy jednej maszyny i jednej próbki; nie jest benchmarkiem całego API ani gwarancją takiego samego zysku na innym sprzęcie. Nie zmieniano metody ani wyniku modelu — zmiana dotyczy tylko sposobu przygotowania tej samej ramki wejściowej.

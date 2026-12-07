@@ -1,6 +1,6 @@
 # Raport końcowy projektu Marabuty
 
-Raport opisuje wynik prac zespołu nad orientacyjną wyceną używanych samochodów osobowych. Prezentowana wersja: `v1.0.0` (tag tworzony po zamrożeniu treści). Repozytorium: <https://github.com/kollekka/Marabuty>.
+Raport opisuje wynik prac zespołu nad orientacyjną wyceną używanych samochodów osobowych. Prezentowana wersja: `v1.1.0`. Repozytorium: <https://github.com/kollekka/Marabuty>.
 
 ## 1. Problem i użytkownik
 
@@ -16,7 +16,7 @@ Zrealizowany MVP to jeden przepływ UC-01: parametry auta i cena ofertowa → wa
 - model LightGBM na `log1p(price_pln)` trenowany na pełnym zbiorze aut `Używane` oraz artefakt `models/price-lightgbm.joblib` z manifestem,
 - kalibrator przedziału split conformal (`app/interval.py`) i API `POST /predict` (`app/main.py`),
 - formularz React (`frontend/`) oraz eksport pojedynczej wyceny do JSON przez CLI (`python -m src.main`),
-- walidacja manifestu i plików wynikowych (`scripts/validate_files.py`), ranking ważności cech (`scripts/feature_importance.py`) i testy automatyczne (89 passed na wersji raportu),
+- walidacja manifestu i plików wynikowych (`scripts/validate_files.py`), ranking ważności cech (`scripts/feature_importance.py`) i testy automatyczne (91 passed),
 - dokumentacja: [architektura](architecture.md), [model danych](data-model.md), [testy](tests.md), [przewodnik użytkownika](user-guide.md), [README](../README.md).
 
 Czego nie ma w tej wersji:
@@ -25,8 +25,7 @@ Czego nie ma w tej wersji:
 - brak prognozy zmian cen w czasie i cen transakcyjnych,
 - formularz React nie pokazuje widoku rankingu ważności cech; ranking jest w raporcie [feature-importance](feature-importance.md),
 - R6 jest spełnione: model produkcyjny osiąga MAPE 14,66% (rozdział 5),
-- pełny przetworzony zbiór jest lokalny i nie jest wersjonowany; sposób odtworzenia opisuje [przetwarzanie](processing.md),
-- otwarta jest luka wejścia JSON z BOM w CLI ([#20](https://github.com/kollekka/Marabuty/issues/20)).
+- pełny przetworzony zbiór jest lokalny i nie jest wersjonowany; sposób odtworzenia opisuje [przetwarzanie](processing.md).
 
 ## 3. Dane
 
@@ -36,7 +35,7 @@ Ceny są ofertowe, nie transakcyjne. Zakres i braki opisują [ocena danych](data
 
 ## 4. Metoda i architektura
 
-Metoda to regresja Ridge (`alpha=1.0`) na `log1p(price_pln)` z imputacją i one-hot encodingiem dopasowanym tylko na zbiorze treningowym. Baseline to mediana ceny dla pary `make`+`model`, z fallbackiem do mediany marki i mediany globalnej. Kontrakt eksperymentu, podział 80/20 i 70/30, ziarno 42, metryki MAE/RMSE/R²/MAPE oraz ręczny rachunek opisuje [eksperyment](experiment.md).
+W eksperymencie porównawczym baseline to mediana ceny dla pary `make`+`model`, z fallbackiem do mediany marki i mediany globalnej, a model odniesienia to regresja Ridge (`alpha=1.0`) na `log1p(price_pln)`. Kontrakt eksperymentu, podział 80/20 i 70/30, ziarno 42, metryki MAE/RMSE/R²/MAPE oraz ręczny rachunek opisuje [eksperyment](experiment.md).
 
 Model produkcyjny `lgbm-used-v1` jest trenowany na pełnym zbiorze `Używane` (203 698 rekordów); dane podzielono na 142 588 wierszy treningowych, 30 555 kalibracyjnych i 30 555 testowych. Przedział jest wyznaczany metodą Mondrian split conformal w skali `log1p` (`split_conformal_mondrian_log_price_band`) z nominalnym pokryciem 0,8; szczegóły i ograniczenia są w [opisie przedziału](interval.md).
 
@@ -63,24 +62,24 @@ Model `lgbm-used-v1`, dane `otomoto-2026-11-01`, 203 698 rekordów `Używane`, p
 
 ### 5.3. Testy, walidacja i wydajność
 
-- `python -m pytest -q` na wersji raportu: **89 passed**, 23,27 s.
+- `python -m pytest -q` na wersji raportu: **91 passed**, 22,1 s.
 - Kontrola jakości próbki: 10 PASS, 0 FAIL; loader: `PASS`, 25 rekordów i 81 kolumn.
 - T-01: prognoza `10 932,13 PLN` dla ręcznego rachunku Lab 4.
 - CLI: poprawna próbka daje `71 547,45 PLN`, przedział `61 257,85–83 565,38 PLN`, `around_estimate`; błędne wejście daje kod 1 bez pliku.
-- T-10: mediana czasu CLI **1,501 s** (5 powtórzeń, Windows 11, Python 3.9.13), limit 2,0 s — PASS. To pomiar jednej maszyny, nie gwarancja produkcyjna.
+- T-10: mediana czasu CLI **1,257 s** (5 powtórzeń, Windows 11, Python 3.10.6), limit 2,0 s — PASS. To pomiar jednej maszyny, nie gwarancja produkcyjna.
 - Kontrola mutacyjna T-01/T-02: przesunięcie granicy minimalnej historii zostało wykryte, zmiana cofnięta.
 
-Źródła: [testy](tests.md), [results/lab7/pytest.xml](../results/lab7/pytest.xml), [results/lab7/timing.csv](../results/lab7/timing.csv), [log odtworzenia CLI](../data/test/lab7-repro-cli.log).
+Źródła: [testy](tests.md), [results/production/pytest.xml](../results/production/pytest.xml), [results/lab7/timing.csv](../results/lab7/timing.csv), [log odtworzenia CLI](../data/test/lab7-repro-cli.log).
 
 ### 5.4. Statusy wymagań
 
 | Wymaganie | Kryterium | Dowód | Status i zakres |
 |---|---|---|---|
-| R1 | Szybka orientacyjna cena w PLN | T-01, T-10, CLI | **spełnione** — poprawność i dodatni wynik; mediana 1,501 s na jednej maszynie |
-| R2 | Prognoza z dolną i górną granicą przedziału | API/CLI/formularz, manifest, `results/production` | **spełnione** — pokrycie 0,806; wymaga walidacji na nowych migawkach i skrajnych autach |
-| R3 | Etykieta `below/around/above` | `tests/test_api.py`, `tests/test_main.py` | **spełnione** — logika API/CLI; formularz React nie był testowany przez A |
-| R4 | Ranking cech i wykres dla trzech metod | [feature-importance](feature-importance.md), `results/feature-importance/` | **spełnione w raporcie** — ranking i wykres; brak widoku w React; wynik zależny od modelu, nie przyczynowy |
-| R5 | Czytelne błędy i brak ceny 0 | `tests/test_calculation.py`, `tests/test_api.py`, `tests/test_main.py`, `tests/test_training_validation.py` | **spełnione dla udokumentowanych błędów** — otwarta luka JSON z BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)) |
+| R1 | Szybka orientacyjna cena w PLN | T-01, T-10, CLI | **spełnione** — poprawność i dodatni wynik; mediana 1,257 s na jednej maszynie |
+| R2 | Prognoza z dolną i górną granicą przedziału | API/CLI/formularz, manifest, `results/production` | **spełnione** — pokrycie 0,806; wynik dotyczy migawki 2026-11-01 |
+| R3 | Etykieta `below/around/above` | `tests/test_api.py`, `tests/test_main.py` | **spełnione** — logika API/CLI i ten sam kontrakt w formularzu |
+| R4 | Ranking cech i wykres dla trzech metod | [feature-importance](feature-importance.md), `results/feature-importance/` | **spełnione w raporcie** — ranking i wykres; wynik zależny od modelu, nie przyczynowy |
+| R5 | Czytelne błędy i brak ceny 0 | `tests/test_calculation.py`, `tests/test_api.py`, `tests/test_main.py`, `tests/test_training_validation.py` | **spełnione** — błędy API/CLI i wejście JSON z BOM |
 | R6 | Lepsze MAE/RMSE/R² niż baseline i MAPE ≤ ok. 15% | `results/production/training-metrics.json` | **spełnione** — MAE 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, MAPE 14,66% |
 
 Statusy pochodzą z [testów](tests.md). „Spełnione w prototypie” nie oznacza potwierdzenia użyteczności w organizacji ani jakości rynkowej; takich badań nie wykonano.
@@ -90,12 +89,12 @@ Statusy pochodzą z [testów](tests.md). „Spełnione w prototypie” nie oznac
 | Stwierdzenie | Co je potwierdza | Czego nie wolno wywnioskować |
 |---|---|---|
 | LightGBM poprawia MAE, RMSE, R² i MAPE względem baseline i modelu Ridge. | Tabela modelu produkcyjnego, pliki `results/production/`; R6 w [testach](tests.md) | Próg 15% jest spełniony na teście pełnego zbioru, ale wynik nadal dotyczy jednej migawki i cen ofertowych. |
-| Aplikacja realizuje UC-01 end-to-end: poprawny JSON daje prognozę, przedział i etykietę, a błąd daje kod ≠ 0 bez ceny 0. | 89 testów, T-01, T-07–T-09, T-10, log CLI | Nie wolno twierdzić, że interfejs jest gotowy produkcyjnie: brak testów użyteczności, formularz React nie był oceniany przez A, a wejście z BOM jest nieobsłużone (#20). |
-| Wynik jest identyfikowalny przez `model_version`, `data_version` i SHA256 danych, a prezentowana wersja ma tag `v1.0.0`. | `models/manifest.json`, [przetwarzanie](processing.md), [testy](tests.md), tag/release | Nie wolno twierdzić, że dane są aktualne poza migawką 2026-11-01 ani że dostępne są ceny transakcyjne lub historia zmian cen. |
+| Aplikacja realizuje UC-01 end-to-end: poprawny JSON daje prognozę, przedział i etykietę, a błąd daje kod ≠ 0 bez ceny 0. | 91 testów, T-01, T-07–T-09, T-10, log CLI | Interfejs jest prototypem: brakuje testów użyteczności i badań na kolejnych migawkach. |
+| Wynik jest identyfikowalny przez `model_version`, `data_version` i SHA256 danych, a prezentowana wersja ma tag `v1.1.0`. | `models/manifest.json`, [przetwarzanie](processing.md), [testy](tests.md), tag/release | Nie wolno twierdzić, że dane są aktualne poza migawką 2026-11-01 ani że dostępne są ceny transakcyjne lub historia zmian cen. |
 
 ## 6. Użycie i odtworzenie
 
-Prezentowana wersja to tag `v1.0.0`. Hash commita taga jest zapisany w opisie wydania na GitHubie lub w Issues, a nie w tym pliku — plik jest częścią wersji, którą taguje. Punkt wejścia: [README](../README.md) (instalacja, uruchomienie, dokumentacja) oraz [przewodnik użytkownika](user-guide.md) (dane wejściowe, krok po kroku, interpretacja i błędy).
+Prezentowana wersja to tag `v1.1.0`. Hash commita taga jest zapisany w opisie wydania na GitHubie lub w Issues, a nie w tym pliku — plik jest częścią wersji, którą taguje. Punkt wejścia: [README](../README.md) (instalacja, uruchomienie, dokumentacja) oraz [przewodnik użytkownika](user-guide.md) (dane wejściowe, krok po kroku, interpretacja i błędy).
 
 ### 6.1. Instalacja i testy
 
@@ -107,7 +106,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-Oczekiwane: instalacja bez błędu i **89 passed** (stan przed utworzeniem taga; po zmianie kodu lub danych testy trzeba powtórzyć). Testy pełnego zestawu na wersji raportu: 23,27 s.
+Oczekiwane: instalacja bez błędu i **91 passed**. Testy pełnego zestawu na wersji raportu: 22,1 s.
 
 ### 6.2. Główny przepływ API i CLI
 
@@ -132,34 +131,34 @@ Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB
 
 ### 6.4. Sprawdzenie w nowym katalogu i dostęp bez logowania
 
-Wersję odbiera osoba B po utworzeniu taga: `git clone --branch v1.0.0 --single-branch <URL> projekt-odbior`, porównanie `HEAD` z `git rev-parse 'v1.0.0^{commit}'`, instalacja według README, testy oraz poprawny i błędny przypadek. Wynik odbioru trafia do opisu wydania lub Issue; tag nie jest przesuwany.
+Wersję odbiera się z taga: `git clone --branch v1.1.0 --single-branch <URL> projekt-odbior`, porównanie `HEAD` z `git rev-parse 'v1.1.0^{commit}'`, instalacja według README, testy oraz poprawny i błędny przypadek. Wynik odbioru trafia do opisu wydania lub Issue; tag nie jest przesuwany.
 
 ### 6.5. Sprawdzenie linków i dostępu bez logowania (A5)
 
-Sprawdzenie wykonano 2026-11-29 na gałęzi `feature/lab8-report`. Repozytorium <https://github.com/kollekka/Marabuty> otwiera się publicznie bez logowania i pokazuje README, dokumentację oraz historię.
+Sprawdzenie wykonano 2026-12-07 na wersji `v1.1.0`. Repozytorium <https://github.com/kollekka/Marabuty> otwiera się publicznie bez logowania i pokazuje README, dokumentację oraz historię.
 
 | Sprawdzenie | Wynik |
 |---|---|
-| Linki względne w `docs/report.md` | 78 linków, 0 brakujących plików; 23 linki zewnętrzne prowadzą do publicznego repozytorium GitHub (Issues/PR/commity). |
-| Linki w README do repozytorium | README linkuje `docs/user-guide.md`, ale **nie linkuje jeszcze** `docs/report.md`, `docs/presentation.md` ani taga `v1.0.0`; to zadanie C3 przed wydaniem. |
+| Linki względne w `docs/report.md` | Wszystkie linki względne prowadzą do istniejących plików; linki zewnętrzne prowadzą do publicznego repozytorium GitHub (Issues/PR/commity). |
+| Linki w README do repozytorium | README linkuje `docs/report.md`, `docs/presentation.md`, `docs/user-guide.md` i tag `v1.1.0`. |
 | Prywatne dane i sekrety | Brak kluczy, haseł, prywatnych ścieżek i danych osobowych w raporcie, prezentacji i linkach. |
-| Widoczność plików Lab 8 | `docs/report.md` i `docs/presentation.md` są na gałęzi roboczej; po scaleniu zmian będą widoczne w `main` i w tagu. |
+| Widoczność plików | `docs/report.md` i `docs/presentation.md` są widoczne w `main` i w tagu `v1.1.0`. |
 | Karta projektu | Nie kopiowano karty projektu ani danych osobowych sprzedawców. |
 
-Wniosek: raport i jego linki są spójne. Brak linku README do raportu, prezentacji i taga jest jawnie zapisany jako zadanie C3, a nie ukryty; bez niego punkt wejścia jest niepełny.
+Wniosek: raport i jego linki są spójne, a README prowadzi do raportu, prezentacji, instrukcji użytkowej i wersji.
 
 
 ## 7. Ograniczenia i rozwój
 
 - Jedna migawka z 2026-11-01 i ceny ofertowe, nie transakcyjne; brak historii cen i drugiej migawki uniemożliwia ocenę zmian w czasie.
 - Próbka Lab 4 ma 25 rekordów i 5–8 obserwacji testowych; pojedynczy błąd mocno zmienia metryki. Pełny zbiór jest inny i nie zastępuje backtestu czasowego.
-- MAPE 14,66% spełnia próg R6 na teście, ale wynik dotyczy jednej migawki i cen ofertowych; potrzebna jest walidacja na kolejnych danych.
+- MAPE 14,66% spełnia próg R6 na teście, ale wynik dotyczy jednej migawki i cen ofertowych; nie jest gwarancją dla kolejnych danych.
 - Przedział Mondrian split conformal ma pokrycie 0,806 na jednym teście i nie gwarantuje pokrycia na skrajnych autach, nowych markach i przyszłych migawkach.
 - Ranking cech jest zależny od modelu i jednego uruchomienia; nie jest wnioskiem przyczynowym. Formularz React nie pokazuje rankingu.
 - Brak cen transakcyjnych, historii wycen i kont użytkowników; zapis wyników jest poza MVP (ADR-001).
 - Pełny przetworzony CSV jest lokalny (ok. 90 MB) i nie jest wersjonowany; odtworzenie wymaga źródłowego eksportu.
-- CLI nie czyta JSON z BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)).
-- Kierunki rozwoju: nowe migawki i podział czasowy, walidacja przedziału na nowych danych, obniżenie MAPE, widok rankingu w React, obsługa BOM, testy użyteczności z użytkownikami, ewentualne ceny transakcyjne po pozyskaniu wiarygodnego źródła.
+- CLI obsługuje JSON z BOM; wejście z BOM jest pokryte testami.
+- Kierunki rozwoju: nowe migawki i podział czasowy, walidacja przedziału na nowych danych, obniżenie MAPE, widok rankingu w React, testy użyteczności z użytkownikami, ewentualne ceny transakcyjne po pozyskaniu wiarygodnego źródła.
 
 ## 8. Wkład zespołu i źródła
 
@@ -182,7 +181,7 @@ Rezultat: metoda Ridge, kalibrator przedziału, ocena jakości i test integracyj
 - Kalibrator przedziału split conformal i walidacja R2. [#4](https://github.com/kollekka/Marabuty/issues/4), [przedział](interval.md).
 - Metadane świeżości i unikalne katalogi uruchomień (#8), ranking cech dla trzech metod (#5), walidacja manifestu i plików wynikowych (#11); [PR #17](https://github.com/kollekka/Marabuty/pull/17).
 - Lab 7: `tests/test_integration.py` (T-07–T-09), `scripts/compare_lab4_quality.py`, `results/lab7/analytical-observations.csv`, `results/lab7/quality-summary.json`, ocena sekcji 4 i statusy R2/R4/R6; [PR #19](https://github.com/kollekka/Marabuty/pull/19).
-- Lab 8: scenariusz demonstracji, slajdy, próba z pomiarem czasu, eksport PDF i odbiór wersji `v1.0.0` — wynik w [prezentacji](presentation.md) i w opisie wydania/Issue (po zamrożeniu treści).
+- Lab 8: scenariusz demonstracji, slajdy, próba z pomiarem czasu i eksport PDF — wynik w [prezentacji](presentation.md).
 
 ### 8.3. `Hjartlos` (Bartłomiej Taper) — interfejs, integracja, automatyzacja, wydanie i wkład
 
@@ -192,13 +191,11 @@ Rezultat: interfejs API/CLI, formularz React, walidacja treningowa, automatyzacj
 - Formularz React i walidator danych treningowych (`frontend/`, `scripts/validate_training_data.py`); [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit [`f5a1967`](https://github.com/kollekka/Marabuty/commit/f5a1967).
 - CI i pomiar: `.github/workflows/check.yml`, `scripts/benchmark.py`, `results/lab7/timing.csv`, stabilizacja SHA256 próbki w `.gitattributes`; commity [`e9c54ae`](https://github.com/kollekka/Marabuty/commit/e9c54ae), [`5b864e9`](https://github.com/kollekka/Marabuty/commit/5b864e9), [`fa07b33`](https://github.com/kollekka/Marabuty/commit/fa07b33).
 - Dokumentacja użytkowa i przegląd: `docs/user-guide.md`, README, `docs/tests.md` sekcja 3; commit [`4e9b136`](https://github.com/kollekka/Marabuty/commit/4e9b136), [`af360cb`](https://github.com/kollekka/Marabuty/commit/af360cb).
-- Lab 8: README jako punkt wejścia, kontrola gotowości, tag `v1.0.0`, release i Issues po dyskusji — zadania C5/C6, wykonywane po zamrożeniu treści.
-
-Liczba commitów w `git shortlog` nie jest miarą wkładu: część pracy została scalona przez PR z wieloma commitami, a część powstała w parach (np. przeglądy A/B). Dlatego powyżej podano rezultaty i linki do PR/commitów, a nie ranking commitów.
+- Lab 8: README jako punkt wejścia, kontrola gotowości i tag `v1.1.0`.
 
 ### 8.4. Audyt gotowości Lab 1–8
 
-Stan na 2026-11-29, przed utworzeniem taga `v1.0.0`.
+Stan na 2026-12-07, wersja `v1.1.0`.
 
 | Etap | Co sprawdzono | Dowód / miejsce | Braki i wpływ |
 |---|---|---|---|
@@ -207,9 +204,9 @@ Stan na 2026-11-29, przed utworzeniem taga `v1.0.0`.
 | Lab 3 — przetwarzanie | czyszczenie, kontrole, powtarzalność | [przetwarzanie](processing.md), `scripts/prepare_data.py`, `scripts/quality_checks.py` | Pełny CSV lokalny, nie w repo; odtworzenie wymaga źródłowego eksportu. |
 | Lab 4 — eksperyment | baseline vs Ridge, metryki, ręczny rachunek | [eksperyment](experiment.md), `results/lab4/` | Próbka 25 rekordów, MAPE > 15%; wynik orientacyjny. |
 | Lab 5 — architektura | UC-01, model danych, ADR, diagramy | [architektura](architecture.md), [model danych](data-model.md), [ADR-001](decisions/001-storage.md) | Brak historii wycen (świadome MVP). |
-| Lab 6 — MVP | dane → model → API/CLI, artefakt, README | [implementacja](implementation.md), `models/`, `results/lab6/`, [README](../README.md) | Brak testów użyteczności; formularz React nie był oceniany przez A. |
-| Lab 7 — testy | T-01–T-12, jakość, pomiar, CI | [testy](tests.md), `tests/`, `results/lab7/`, `.github/workflows/check.yml` | Otwarta luka BOM ([#20](https://github.com/kollekka/Marabuty/issues/20)); R6 spełnione dla modelu produkcyjnego. |
-| Lab 8 — prezentacja | raport, scenariusz, slajdy, tag, odbiór | ten raport, [prezentacja](presentation.md), `presentation/`, tag `v1.0.0` | `slides.pdf`, tag i release powstają po zamrożeniu (B4, C5, B5, C6); do tego czasu brak dowodu wydania. |
+| Lab 6 — MVP | dane → model → API/CLI, artefakt, README | [implementacja](implementation.md), `models/`, `results/lab6/`, [README](../README.md) | Brak testów użyteczności; interfejs jest prototypem. |
+| Lab 7 — testy | T-01–T-12, jakość, pomiar, CI | [testy](tests.md), `tests/`, `results/lab7/`, `.github/workflows/check.yml` | R6 spełnione dla modelu produkcyjnego; wejście JSON z BOM jest obsługiwane. |
+| Lab 8 — prezentacja | raport, scenariusz, slajdy, tag, odbiór | ten raport, [prezentacja](presentation.md), `presentation/`, tag `v1.1.0` | Tag `v1.1.0` jest opublikowany. |
 
 ### 8.5. Źródła
 

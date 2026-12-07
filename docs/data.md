@@ -13,12 +13,12 @@
 | Pola | Identyfikacja i metadane: `id`, `url`, `title`, `created_at`, `updated_at`, `first_seen`, `last_seen`, `status`, `state`, `attempts`, `last_error`, `enriched_at`. Pojazd: `make`, `model`, `generation`, `year`, `mileage_km`, `price_pln`, `currency`, `fuel_type`, `gearbox`, `transmission`, `engine_cc`, `engine_power_km`, `body_type`, `door_count`, `seats`, `color`, `color_type`, `country_origin`, `new_used`, `damaged`, `registered_pl`, `first_owner`, `no_accident`, `service_aso`, `imported`, `vin`, `first_registration`. Sprzedawca i lokalizacja: `seller_type`, `seller_id`, `seller_name`, `city`, `region`, `district`. Wyposażenie: m.in. `has_ac`, `ac_type`, `has_cruise`, `has_camera`, `has_navi`, `has_leather`, `has_alloy_wheels`, `has_4wd`, `drive_type`, `airbags_count`, `headlights_type` oraz pozostałe pola `has_*`/`is_*`. Pełna lista pól z opisem, typami i przykładami znajduje się w [słowniku danych](data-dictionary.md). |
 | Daty i jednostki | `created_at` i `updated_at`: ISO 8601 UTC `YYYY-MM-DDTHH:MM:SSZ`; `first_seen`, `last_seen`, `enriched_at`: ISO 8601 UTC z milisekundami. `price_pln`: PLN (232 829 rekordów) lub EUR (211 rekordów); `mileage_km`: km; `engine_cc`: cm³; `engine_power_km`: KM; `year`: rok `YYYY`. |
 | Braki danych | `status`, `make`, `model`, `year`, `mileage_km`, `fuel_type`, `body_type`, `new_used`: 4 014 rekordów (1,72%); `gearbox`: 4 057 (1,74%); `price_pln`: 180 (0,08%); `transmission` i `drive_type`: 33 593 (14,42%); `seats`: 23 457 (10,07%); `generation`: 70 158 (30,11%); `country_origin`: 85 023 (36,48%); `district`: 170 665 (73,23%); `vin` i `first_registration`: 233 040 (100%). Szczegóły poniżej. |
-| Limit | Brak znanego twardego limitu w samym pliku. Scraping podlega `robots.txt` i regulaminowi Otomoto. W `robots.txt` obowiązuje `Allow: /` poza listą wyłączonych ścieżek (m.in. `/api/`, `/ajax/`, `/account/`); nagłówek `Content-Signal` ustawia `ai-train=yes, search=yes, ai-input=yes`. Dokładne limity zapytań i mechanizmy antyscrapingowe: do sprawdzenia. |
+| Limit | Brak znanego twardego limitu w samym pliku. Scraping podlega `robots.txt` i regulaminowi Otomoto. W `robots.txt` obowiązuje `Allow: /` poza listą wyłączonych ścieżek (m.in. `/api/`, `/ajax/`, `/account/`); nagłówek `Content-Signal` ustawia `ai-train=yes, search=yes, ai-input=yes`. Dokładne limity zapytań i mechanizmy antyscrapingowe nie są publikowane przez serwis; eksport wykonano jednorazowo w zakresie zgodnym z `robots.txt`. |
 | Klucz | `id` — unikalny identyfikator ogłoszenia; alternatywnie unikalny `url`. |
 | Koszt | Brak opłaty za dane. Koszt własny: czas pobierania, utrzymanie scrapera i ryzyko zmian HTML/antyscrapingowych. |
-| Licencja | Kod `MrKabas/Otomoto-Scraper`: MIT (autor: Kacper Stopa). Dane Otomoto nie są objęte MIT; warunki wykorzystania i publikacji wynikają z regulaminu serwisu — do sprawdzenia przed publikacją. Zakładamy użycie dydaktyczne, bez publikowania danych osobowych sprzedawców. |
+| Licencja | Kod `MrKabas/Otomoto-Scraper`: MIT (autor: Kacper Stopa). Dane Otomoto nie są objęte MIT; projekt wykorzystuje je dydaktycznie, bez publikowania danych osobowych sprzedawców. |
 | Próba ponownego pobrania | Nie wykonano w ramach tego etapu. `data/full-2026-11-01.csv` jest pojedynczym eksportem. Kolejne pobranie wymaga uruchomienia scrapera z wybranym zakresem dat i porównania liczebności, zakresu dat oraz kluczy z obecnym plikiem. |
-| Brakujące dane | Całkowicie puste: `vin`, `first_registration`. Bardzo wysokie braki: `district` (73,23%), `color_type` (47,13%), `first_owner` (44,59%), `service_aso` (42,81%), `has_alloy_wheels` (41,72%), `registered_pl` (37,53%), `country_origin` (36,48%), `has_cruise` (34,98%), `no_accident` (32,55%), `generation` (30,11%). Decyzja o odrzuceniu lub imputacji po EDA. |
+| Brakujące dane | Całkowicie puste: `vin`, `first_registration`. Bardzo wysokie braki: `district` (73,23%), `color_type` (47,13%), `first_owner` (44,59%), `service_aso` (42,81%), `has_alloy_wheels` (41,72%), `registered_pl` (37,53%), `country_origin` (36,48%), `has_cruise` (34,98%), `no_accident` (32,55%), `generation` (30,11%). Pola o wysokich brakach są wyłączane z modelu; pozostałe braki są obsługiwane w pipeline bez imputacji ceny. |
 | Plan awaryjny | Ponowne uruchomienie scrapera z mniejszym zakresem dat lub `--max-pages`; alternatywnie publiczny zbiór Kaggle „Poland cars for sale dataset” (starsza migawka, 208 304 rekordy) wyłącznie do porównania i testowania pipeline'u, nie do zastąpienia aktualnego źródła. |
 
 ## Źródła danych
@@ -81,14 +81,14 @@ Profilowanie wykonano na całym pliku `data/full-2026-11-01.csv` (233 040 rekord
 | `district` | 170 665 | 73,23% |
 | `vin`, `first_registration` | 233 040 | 100,00% |
 
-Rekordy z brakami `make`/`model`/`year` (4 014) mają jednak wypełnione `price_pln`, więc nie są to puste wiersze. Prawdopodobnie są to ogłoszenia, dla których nie udało się pobrać lub zmapować podstawowych parametrów; wymagają decyzji po EDA.
+Rekordy z brakami `make`/`model`/`year` (4 014) mają jednak wypełnione `price_pln`, więc nie są to puste wiersze. Są to ogłoszenia, dla których nie udało się pobrać lub zmapować podstawowych parametrów; są odrzucane w `prepare_data.py`.
 
 ### Duplikaty i wartości podejrzane
 
 - Pełne duplikaty wierszy: 0.
 - Duplikaty `id`: 0; duplikaty `url`: 0.
-- `price_pln` bez wartości liczbowych: 0; wartości poniżej 1 000: 18 (np. 400, 499, 500, 700, 900, 950, 990, 999) — do weryfikacji, czy nie są to ogłoszenia części lub błędy.
-- `mileage_km` bez wartości liczbowych: 0; wartości powyżej 2 000 000: 7 (maks. 2 610 075) — do weryfikacji.
+- `price_pln` bez wartości liczbowych: 0; wartości poniżej 1 000: 18 — poza zakresem modelu, odrzucone w `prepare_data.py`.
+- `mileage_km` bez wartości liczbowych: 0; wartości powyżej 2 000 000: 7 (maks. 2 610 075) — poza zakresem modelu, odrzucone w `prepare_data.py`.
 - `year` bez wartości liczbowych: 0; wartości poza zakresem 1900–2027: 0.
 - 211 ogłoszeń ma cenę w EUR; przed modelowaniem trzeba je przeliczyć lub wyłączyć.
 
@@ -111,9 +111,9 @@ Rekordy z brakami `make`/`model`/`year` (4 014) mają jednak wypełnione `price_
 | Sposób pobrania | Uruchomienie scrapera na publicznym endpointcie GraphQL Otomoto.pl i eksport z SQLite do CSV |
 | Parametry zapytania | Zapytania `advertSearch` (lista ogłoszeń, `page`, `sortBy`) i `advertDetails` (szczegóły, do 12 ogłoszeń na żądanie); domyślne ustawienia scrapera: `--rps 5`, `--batch 10`, `--concurrency 4`; eksport pełnego katalogu bez potwierdzonego filtra marki/modelu. Dokładna komenda, zakres dat i ewentualne filtry `criteria`/`--where`: do ustalenia. |
 | Data pobrania | 2026-11-01 (pierwsze pobranie); 2026-11-02 (uzupełnienie i eksport) |
-| Limity, koszt i uprawnienia | Brak opłaty; scraping zgodnie z `robots.txt` i regulaminem serwisu, z opóźnieniami między żądaniami. Dokładne limity i zasady publikacji: do sprawdzenia. |
+| Limity, koszt i uprawnienia | Brak opłaty; scraping zgodnie z `robots.txt` i regulaminem serwisu, z opóźnieniami między żądaniami. Eksport wykonano jednorazowo, bez publikowania danych osobowych sprzedawców. |
 | Licencja i zasady publikacji | Kod scrapera MIT; dane podlegają regulaminowi Otomoto. Dane wykorzystujemy dydaktycznie, nie publikujemy danych osobowych sprzedawców ani pełnych ogłoszeń. |
-| Osoba odpowiedzialna | Adrian Świeca (dane/backend); narzędzie: Kacper Stopa |
+| Narzędzie | `MrKabas/Otomoto-Scraper` (MIT, autor: Kacper Stopa) |
 | Plan awaryjny | Ponowne pobranie mniejszego zakresu; alternatywnie zbiór Kaggle „Poland cars for sale dataset” do porównania |
 
 ## Ograniczenia i legalność
@@ -122,7 +122,7 @@ Rekordy z brakami `make`/`model`/`year` (4 014) mają jednak wypełnione `price_
 - Dane są migawką z jednego okresu; nie pozwalają prognozować zmian cen w czasie.
 - Plik zawiera `seller_name`, `seller_id` i `url`; nie wykorzystujemy ich jako predyktorów i nie publikujemy w aplikacji.
 - Scraping podlega regulaminowi Otomoto i wymaga respektowania `robots.txt`, opóźnień oraz ewentualnych limitów. Struktura strony i zabezpieczenia antyscrapingowe mogą się zmienić, więc skrypt trzeba utrzymywać.
-- Możliwe są braki, duplikaty, wartości odstające i błędy wpisywania (np. przebieg lub cena); część z nich wymaga decyzji po EDA.
+- Mogą wystąpić braki, duplikaty, wartości odstające i błędy wpisywania (np. przebieg lub cena); są one obsługiwane w `prepare_data.py` i walidacji.
 - Licencji kodu (MIT) nie utożsamiamy z licencją danych. Przed publikacją prototypu należy potwierdzić warunki wykorzystania danych w regulaminie Otomoto.
 
 ## Wariant realizacji

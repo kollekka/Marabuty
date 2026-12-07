@@ -1,82 +1,92 @@
-# Gotowość wydania i wkład zespołu
+# Gotowość wydania
 
-Dokument prowadzi `Hjartlos` (Bartłomiej Taper) i zbiera kontrolę gotowości, decyzję o wydaniu oraz materiał do sekcji wkładu w raporcie. Nie zastępuje [raportu](report.md), [testów](tests.md) ani [scenariusza prezentacji](presentation.md).
+Dokument opisuje stan wersji przeznaczonej do prezentacji: model, testy, główny przepływ, wydanie i znane ograniczenia.
 
-## 1. Kontrola gotowości
+## 1. Wersja i zakres
 
-Sprawdzono na `main` w wersji bazowej `c01c7f5`, na komputerze używanym do pokazu (Windows 11, Python 3.9.13, artefakt `ridge-used-v1`). Prezentowana wersja to tag `v1.0.0`; dokładny hash taga jest w Issue odbioru i w opisie wydania, nie w tym pliku.
+Prezentowana wersja to tag **`v1.1.0`**. Zawiera model produkcyjny LightGBM `lgbm-used-v1` oraz aktualny interfejs API, CLI i formularz React.
 
-| Kontrola | Wynik | Dowód |
-|---|---|---|
-| `git status` | brak zmian w plikach śledzonych; poza repo pozostają lokalne `.idea/` i `Karta_projektu (2).txt` | `git status --short` |
-| Testy backendu | **89 passed** | `python -m pytest -q` |
-| Testy frontendu | **10 passed** | `npm test` w `frontend/` |
-| Build frontendu | kod 0 | `npm run build` w `frontend/` |
-| Główny przepływ CLI | kod 0; prognoza 70 112,82 PLN, przedział 53 302,70–86 922,94 PLN, `around_estimate`, `currency = PLN` | `python -m src.main --input data/test/forecast-request.json --output <temp>` |
-| CI na `main` | success | [run 46308585707](https://github.com/kollekka/Marabuty/actions/runs/46308585707) |
-| Demo wersji | tag `v1.0.0`; poprawny i błędny przypadek opisane w [prezentacji](presentation.md) | `docs/presentation.md`, Issue odbioru |
+Wersja `v1.0.0` pozostaje historycznym wydaniem modelu Ridge i nie jest przesuwana.
 
-Błędy blokujące demonstrację: **nie wykryto**. Znany problem #20 (JSON z BOM) nie blokuje scenariusza, bo wejście demo jest zapisane bez BOM; poprawka jest w PR #24.
+## 2. Model
 
-## 2. Naprawy blokujące pokaz
+Model jest trenowany na pełnym przetworzonym zbiorze aut `Używane` z migawki `otomoto-2026-11-01`:
 
-Nie wykryto błędów blokujących główną operację. Poprawka #20 jest zmianą jakości interfejsu, nie warunkiem pokazu.
+- wiersze po filtrze: **203 698**,
+- podział: **142 588 trening / 30 555 kalibracja / 30 555 test**,
+- metoda: **LightGBM** na `log1p(price_pln)`,
+- cechy: **17** (4 techniczne, 6 flag stanu i historii, 7 kategorycznych),
+- przedział: **Mondrian split conformal**, pokrycie nominalne **0,8**,
+- `model_version`: **`lgbm-used-v1`**,
+- `data_version`: **`otomoto-2026-11-01`**.
 
-## 3. Wkład zespołu
+Metryki na teście:
 
-`git shortlog -sn --all` nie jest rankingiem wkładu: część pracy scalono przez PR, a część powstała w parach. Poniżej rezultaty i dowody; bez surowych adresów e-mail.
+| Metryka | Wartość |
+|---|---:|
+| MAE | 8 857,86 PLN |
+| RMSE | 26 909,78 PLN |
+| R² | 0,9246 |
+| MAPE | 14,66% |
+| pokrycie przedziału | 0,806 |
+| mediana szerokości przedziału | 17 686,08 PLN |
 
-| Osoba | Rezultat | Dowody |
-|---|---|---|
-| `kollekka` (Adrian Świeca) | dane, walidacja, konfiguracja; plan testów T-01–T-06; przegląd dokumentacji | `src/data_loader.py`, `scripts/prepare_data.py`, `scripts/quality_checks.py`, `tests/test_calculation.py`, [PR #14](https://github.com/kollekka/Marabuty/pull/14), [PR #21](https://github.com/kollekka/Marabuty/pull/21) |
-| `MrKabas` (Kacper Stopa) | metoda, kalibrator, trening, jakość, test integracyjny T-07–T-09, odbiór wersji | `src/method.py`, `scripts/train_model.py`, `app/interval.py`, `scripts/compare_lab4_quality.py`, `tests/test_integration.py`, [PR #16](https://github.com/kollekka/Marabuty/pull/16), [PR #17](https://github.com/kollekka/Marabuty/pull/17), [PR #19](https://github.com/kollekka/Marabuty/pull/19) |
-| `Hjartlos` (Bartłomiej Taper) | interfejs API/CLI, formularz React, walidacja treningowa, CI, pomiar, dokumentacja użytkowa, wydanie i tag | `src/main.py`, `frontend/`, `scripts/validate_training_data.py`, `.github/workflows/check.yml`, `scripts/benchmark.py`, `docs/user-guide.md`, `docs/tests.md`, tag `v1.0.0`, [PR #24](https://github.com/kollekka/Marabuty/pull/24), [PR #25](https://github.com/kollekka/Marabuty/pull/25) |
+R6 jest spełnione na tym teście: model poprawia MAE, RMSE i R² względem baseline oraz osiąga MAPE poniżej 15%.
 
-Sekcja 8 raportu ma rezultaty dla wszystkich trzech osób. Nagłówki ról zastąpiono nazwami, żeby wkład był czytelny bez mapowania A/B/C.
+## 3. Testy i build
 
-## 4. Wydanie i tag
+| Kontrola | Wynik |
+|---|---|
+| Testy backendu | **91 passed** |
+| Testy frontendu | **11 passed** |
+| Build frontendu | kod 0 |
+| CI | workflow `.github/workflows/check.yml` |
 
-Tag `v1.0.0` istnieje i wskazuje wersję zaprezentowaną w raporcie; nie jest przesuwany. Opis wydania: <https://github.com/kollekka/Marabuty/releases/tag/v1.0.0>. Zmiany dokumentacyjne po tagu (ten plik, linki README, nazwy w sekcji wkładu) są opisane jako różnica po wydaniu, a nie część tagu.
+Aktualny raport JUnit: `results/production/pytest.xml`.
 
-Jeżeli po scaleniu PR zmieni się kod, zależności lub dane, wymagany jest nowy tag (np. `v1.0.1`) i ponowne testy. Kolejność:
+## 4. Główny przepływ
 
-```powershell
-git status
-git rev-parse HEAD
-python -m pytest -q
-git tag -a v1.0.1 -m "Wersja do prezentacji projektu"
-git rev-parse "v1.0.1^{commit}"
-git push origin v1.0.1
-```
-
-## 5. Opis wydania
-
-Opis wydania został opublikowany dla tagu `v1.0.0`: <https://github.com/kollekka/Marabuty/releases/tag/v1.0.0>.
-
-Zakres działający: CLI i API zwracają prognozę ceny ofertowej w PLN, przedział niepewności i etykietę oferty; formularz React obsługuje ten sam kontrakt; testy i CI są zielone.
-
-Polecenie główne:
+CLI:
 
 ```powershell
 python -m src.main --input data/test/forecast-request.json `
-  --output results/odbior/demo-odbior.json
+  --output results/production/forecast.json
 ```
 
-Punkt wejścia: [README](../README.md), [raport](report.md), [przewodnik użytkownika](user-guide.md), [testy](tests.md).
+Wynik dla próbki:
 
-Znane ograniczenia: jedna migawka cen ofertowych, brak cen transakcyjnych i historii zmian; MAPE powyżej progu 15%; artefakt zapisany w innej wersji scikit-learn niż lokalne środowisko (ostrzeżenie, nie blokuje).
+- prognoza: **71 547,45 PLN**,
+- przedział: **61 257,85–83 565,38 PLN**,
+- ocena: **`around_estimate`**,
+- waluta: **PLN**,
+- model: **`lgbm-used-v1`**,
+- dane: **`otomoto-2026-11-01`**.
 
-Zadania po dyskusji: utworzyć po próbie prezentacji, z osobą odpowiedzialną i warunkiem zakończenia; nie zamykać ich bez dowodu.
+API działa przez `POST /predict`, a formularz React obsługuje ten sam kontrakt, w tym sześć pól stanu i historii: `Uszkodzony`, `Bezwypadkowy`, `Serwisowany w ASO`, `Pierwszy właściciel`, `Zarejestrowany w Polsce`, `Importowany`.
 
-## 6. Status zadań
+## 5. Wydanie
 
-| Zadanie | Status | Dowód |
-|---|---|---|
-| Kontrola gotowości | wykonane | tabela w sekcji 1 |
-| Naprawy blokujące | nie wykryto | sekcja 2 |
-| README jako punkt wejścia | wykonane | `README.md` |
-| Sprawdzenie wkładu | wykonane | sekcja 3 |
-| Tag prezentowanej wersji | istnieje `v1.0.0`; nieprzesuwany | Issue #23 |
-| Opis wydania | opublikowany | [Release v1.0.0](https://github.com/kollekka/Marabuty/releases/tag/v1.0.0) |
-| Poprawka BOM | PR #24, oczekuje na scalenie | [PR #24](https://github.com/kollekka/Marabuty/pull/24) |
-| Odbiór wersji | Issue #23 zamknięte | [Issue #23](https://github.com/kollekka/Marabuty/issues/23) |
+- tag: **`v1.1.0`**,
+- tag w repozytorium: <https://github.com/kollekka/Marabuty/tree/v1.1.0>,
+- punkt wejścia: [README](../README.md),
+- raport: [docs/report.md](report.md),
+- testy: [docs/tests.md](tests.md),
+- przewodnik użytkownika: [docs/user-guide.md](user-guide.md).
+
+## 6. Gotowość
+
+Wersja jest gotowa do prezentacji:
+
+- model, API, CLI i formularz działają end-to-end,
+- testy backendu i frontendu przechodzą,
+- artefakt modelu i manifest są kompletne,
+- wynik jest identyfikowalny przez `model_version` i `data_version`,
+- przedział niepewności jest wyznaczany i prezentowany w interfejsie.
+
+## 7. Ograniczenia
+
+- dane pochodzą z jednej migawki i dotyczą cen ofertowych, nie transakcyjnych,
+- brak historii cen i drugiej migawki uniemożliwia ocenę zmian w czasie,
+- model nie uwzględnia stanu technicznego poza sześcioma flagami z ogłoszenia,
+- ranking cech jest zależny od modelu i nie jest wnioskiem przyczynowym,
+- przedział pokrywa 0,806 na teście pełnego zbioru; wynik wymaga potwierdzenia na kolejnych migawkach.

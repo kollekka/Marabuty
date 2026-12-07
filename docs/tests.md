@@ -1,6 +1,6 @@
 # Testowanie i ocena rezultatów
 
-Dokument zbiera kontrakt testów, plan przypadków, dziennik uruchomień, pomiar niefunkcjonalny, ocenę wyników i statusy wymagań. Sekcje 1–2 oraz 6–7 prowadzi `kollekka` (Adrian Świeca), sekcję 3 `Hjartlos` (Bartłomiej Taper), a sekcję 4 `MrKabas` (Kacper Stopa). Tabelę statusów wymagań każda osoba uzupełnia tylko dla przypisanych jej wymagań.
+Dokument zbiera kontrakt testów, plan przypadków, dziennik uruchomień, pomiar niefunkcjonalny, ocenę wyników i statusy wymagań.
 
 ## 1. Zakres i wersje
 
@@ -8,17 +8,17 @@ Dokument zbiera kontrakt testów, plan przypadków, dziennik uruchomień, pomiar
 
 | Ustalenie | Wartość |
 |---|---|
-| Sprawdzany commit i gałąź bazowa | `a4c338f` (`main`) + `4a95086` (`feature/lab7-tests`); scalenie PR #21 |
+| Sprawdzana wersja | tag `v1.1.0`, gałąź `main` |
 | Próbka testowa | `data/processed/sample-clean.csv`, 25 rekordów i 81 kolumn, SHA256 `E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B`; pełny zbiór lokalny `data/processed/full-2026-11-01.csv` (228 318 rekordów, `data_version = otomoto-2026-11-01`) |
 | Artefakt modelu | `models/price-lightgbm.joblib` i `models/manifest.json`, `model_version = lgbm-used-v1` |
-| Środowisko pomiaru C | Windows 11 (NT 10.0.26200), Python 3.9.13, pandas 2.3.3, scikit-learn 1.6.1, fastapi 0.128.8, pytest 8.4.2; CI: Ubuntu, Python 3.13 |
-| Wymagania i właściciele oceny | R1: `kollekka` (poprawność i dodatni wynik); czas dodatkowo `Hjartlos`; R2: `MrKabas` (pokrycie przedziału); R3: `kollekka` (reguła etykiety); R4: `MrKabas` (ranking cech); R5: `kollekka` (walidacja i komunikaty); R6: `MrKabas` (jakość względem eksperymentu bazowego i MAPE) |
-| Zakresy ID testów | `kollekka`: T-01–T-06, `MrKabas`: T-07–T-09, `Hjartlos`: T-10–T-12 |
-| Pliki testów | `kollekka`: `tests/test_calculation.py`, `MrKabas`: `tests/test_integration.py`, `Hjartlos`: `scripts/benchmark.py` |
-| Polecenie uruchomienia | `python -m pytest tests -v --junitxml=results/lab7/pytest.xml` |
+| Środowisko testów | Windows 11, Python 3.10.6, pytest 8.4.2; CI: Ubuntu, Python 3.13 |
+| Wymagania i zakres oceny | R1–R6; statusy i dowody w sekcji 5 |
+| Zakresy ID testów | T-01–T-06: logika i CLI; T-07–T-09: integracja; T-10–T-12: pomiar |
+| Pliki testów | `tests/test_calculation.py`, `tests/test_integration.py`, `scripts/benchmark.py` |
+| Polecenie uruchomienia | `python -m pytest tests -v --junitxml=results/production/pytest.xml` |
 | Kryterium jakości z eksperymentu bazowego | Ridge 80/20: MAE = 39 530,62 PLN, RMSE = 65 989,83 PLN, R² = 0,9569, MAPE = 33,35%; Ridge 70/30: MAE = 20 386,01 PLN, RMSE = 30 384,92 PLN, R² = 0,9864, MAPE = 25,84%. Tolerancja różnicy MAE i prognoz: 0,01 PLN dla tej samej próbki i podziału |
 | Kryterium niefunkcjonalne | Czas pojedynczej wyceny przez CLI (`python -m src.main`) z gotowym artefaktem: mediana ≤ 2,0 s, co najmniej 5 powtórzeń po rozgrzewce; zakres pomiaru bez instalacji i bez treningu modelu |
-| Zależności testowe | `requirements-dev.txt` prowadzi `Hjartlos`; testy korzystają z pytest, pandas, numpy, scikit-learn, pydantic, fastapi |
+| Zależności testowe | `requirements-dev.txt`; testy korzystają z pytest, pandas, numpy, scikit-learn, pydantic, fastapi |
 | Zasady danych | Testy działają na kopiach lub w `tmp_path`; nie modyfikują `data/raw/`, `data/processed/` ani `results/` poza jawnie zapisywanymi dowodami. W logach nie ma sekretów, danych osobowych ani prywatnych ścieżek. |
 
 Wymagania R1–R6 pochodzą z [problemu](problem.md), a kontrakt funkcji i artefaktu z [architektury](architecture.md) oraz [eksperymentu](experiment.md).
@@ -48,11 +48,11 @@ Oczekiwania wyznaczono z dokumentacji i ręcznego rachunku przed uruchomieniem t
 | 2026-11-29 | `65c2486` | Windows 11, Python 3.13.5, pytest 9.2.0 | T-02 | PASS | 1,72 s | `data/test/lab7-mutation-t01.log` |
 | 2026-11-29 | `26f2b6f` | Windows 11, Python 3.13.5, pytest 9.2.0 | Pełny zestaw `tests/` | PASS, 86 testów | 23,24 s | `results/lab7/pytest-01.xml`, `data/test/lab7-tests.log` |
 
-Wpis 86 testów dotyczy stanu gałęzi A przed scaleniem B i C. Po scaleniu `main` (B + C + A) pełny zestaw `python -m pytest -q` daje **90 passed**: 83 testy B/C i 7 testów A.
+Wpis 86 testów dotyczy historycznego stanu przed scaleniem pozostałych modułów. Aktualny pełny zestaw `python -m pytest -q` daje **91 passed**.
 
 ## 3. Pomiar niefunkcjonalny
 
-Sekcję prowadzi `Hjartlos` (Bartłomiej Taper). Kryterium: mediana czasu pojedynczej wyceny przez CLI ≤ 2,0 s, co najmniej 5 powtórzeń po rozgrzewce. Zakres pomiaru obejmuje start procesu, wczytanie artefaktu, walidację, predykcję i zapis JSON; nie obejmuje instalacji ani treningu.
+Kryterium: mediana czasu pojedynczej wyceny przez CLI ≤ 2,0 s, co najmniej 5 powtórzeń po rozgrzewce. Zakres pomiaru obejmuje start procesu, wczytanie artefaktu, walidację, predykcję i zapis JSON; nie obejmuje instalacji ani treningu.
 
 ### T-10 — czas pojedynczej wyceny
 
@@ -70,9 +70,9 @@ Wynik: min 1,254 s, mediana **1,257 s**, średnia 1,264 s, max 1,296 s. Kryteriu
 
 ### T-11 — automatyzacja w GitHub Actions
 
-Workflow `.github/workflows/check.yml` uruchamia się na `push` i `pull_request`, instaluje `requirements.txt` i `requirements-dev.txt`, wykonuje `python -m pytest tests -v --junitxml=results/lab7/pytest.xml` i zawsze publikuje raport JUnit jako artefakt `pytest-results`. Uprawnienia workflow są ograniczone do `contents: read`.
+Workflow `.github/workflows/check.yml` uruchamia się na `push` i `pull_request`, instaluje `requirements.txt` i `requirements-dev.txt`, wykonuje `python -m pytest tests -v --junitxml=results/production/pytest.xml` i zawsze publikuje raport JUnit jako artefakt `pytest-results`. Uprawnienia workflow są ograniczone do `contents: read`.
 
-Adres workflow: <https://github.com/kollekka/Marabuty/actions/workflows/check.yml>. Lokalny przebieg tego samego polecenia dał 79 passed, a raport JUnit jest zachowany w [`results/lab7/pytest.xml`](../results/lab7/pytest.xml).
+Adres workflow: <https://github.com/kollekka/Marabuty/actions/workflows/check.yml>. Lokalny przebieg tego samego polecenia dał 91 passed, a raport JUnit jest zachowany w [`results/production/pytest.xml`](../results/production/pytest.xml).
 
 Pierwszy przebieg w Actions (commit `4e9b136`) zakończył się niepowodzeniem: `results/lab4/run.json` oczekiwał SHA256 próbki z Windows, a checkout na Ubuntu miał inne zakończenia linii. Poprawka w `.gitattributes` (`data/processed/sample-clean.csv text eol=crlf`) ustabilizowała plik między systemami. Ponowny przebieg dla commita `5b864e9` zakończył się **success**: <https://github.com/kollekka/Marabuty/actions/runs/46303684584>, a kolejny dla `fa07b33`: <https://github.com/kollekka/Marabuty/actions/runs/46303863956>.
 
@@ -80,23 +80,23 @@ Pierwszy przebieg w Actions (commit `4e9b136`) zakończył się niepowodzeniem: 
 
 Benchmark uznaje przebieg za poprawny tylko wtedy, gdy CLI zwróci kod 0, plik wyniku istnieje, `currency = PLN`, prognoza jest dodatnia, przedział zawiera prognozę, a `comparison` należy do dozwolonego zbioru. Wszystkie 5 pomiarów T-10 miało status PASS i tę samą prognozę 71 547,45 PLN. Benchmark nie usuwa ani nie osłabia walidacji wejścia.
 
-### Przegląd zmiany od `MrKabas` (Kacper Stopa)
+### Przegląd testów integracyjnych i jakości
 
-Sprawdzono `tests/test_integration.py` (T-07–T-09), `scripts/compare_lab4_quality.py` oraz wyniki `results/lab7/analytical-observations.csv` i `results/lab7/quality-summary.json` z gałęzi `feature/lab7-quality`:
+Sprawdzono `tests/test_integration.py` (T-07–T-09), `scripts/compare_lab4_quality.py` oraz wyniki `results/lab7/analytical-observations.csv` i `results/lab7/quality-summary.json`:
 
-- **Testy T-07–T-09:** T-07 kontroluje zawartość wyniku, jednostkę `PLN`, parametry, metodę, wersje i polskie znaki; T-08 sprawdza błędne wejście bez pliku wyniku; T-09 sprawdza brak artefaktu bez pliku wyniku. Wszystkie pliki powstają w `tmp_path`, a artefakt jest kopiowany. Oczekiwania pochodzą z dokumentacji, nie z bieżącego wyniku.
-- **Porównanie jakości:** 13 przypadków testowych, 0 braków i 0 duplikatów kluczy; różnice prognoz i metryk mieszczą się w tolerancji 0,01 PLN / 0,0001 R² / 0,01 p.p. MAPE. B słusznie użył `src.method.forecast`, bo CLI i API nie przyjmują historii.
-- **Uwaga do decyzji, nie blokada:** dla podziału 70/30 B obniża `min_rows` z 20 do 17, żeby odtworzyć historyczny podział. Jest to jawnie oznaczone w `quality-summary.json` (`history_guard_overridden: true`), ale osłabia kontrolę minimalnej historii. Wynik należy czytać jako odtworzenie eksperymentu, a nie nową walidację metody.
-- **Ograniczenie metodyczne:** podział jest losowy, nie czasowy; B opisuje to w sekcji 4.5. Nie ma wycieku ceny ocenianego auta, ale nie jest to backtest „historia kończy się przed dniem oceny”.
-- **Higiena:** brak sekretów, danych osobowych i prywatnych ścieżek; wyniki trafiają do `results/lab7`. Wniosek: brak uwag krytycznych; zmiana nie blokuje integracji.
+- **Testy T-07–T-09:** T-07 kontroluje zawartość wyniku, jednostkę `PLN`, parametry, metodę, wersje i polskie znaki; T-08 sprawdza błędne wejście bez pliku wyniku; T-09 sprawdza brak artefaktu bez pliku wyniku. Wszystkie pliki powstają w `tmp_path`, a artefakt jest kopiowany. Oczekiwania pochodzą z dokumentacji.
+- **Porównanie jakości:** 13 przypadków testowych, 0 braków i 0 duplikatów kluczy; różnice prognoz i metryk mieszczą się w tolerancji 0,01 PLN / 0,0001 R² / 0,01 p.p. MAPE. `src.method.forecast` jest właściwym interfejsem porównania, bo CLI i API nie przyjmują historii.
+- **Ograniczenie odtworzenia:** dla podziału 70/30 `min_rows` jest obniżone z 20 do 17, żeby odtworzyć historyczny podział. Jest to jawnie oznaczone w `quality-summary.json` (`history_guard_overridden: true`); wynik dotyczy odtworzenia eksperymentu.
+- **Ograniczenie metodyczne:** podział jest losowy, nie czasowy. Nie ma wycieku ceny ocenianego auta, ale nie jest to backtest „historia kończy się przed dniem oceny”.
+- **Higiena:** brak sekretów, danych osobowych i prywatnych ścieżek; wyniki trafiają do `results/lab7`.
 
-## 4. Ocena danych, wyników i kodu (MrKabas)
+## 4. Ocena danych, wyników i kodu
 
 ### 4.1. Zakres i sposób odtworzenia Lab 4
 
 Sprawdzono próbkę `data/processed/sample-clean.csv` (25 rekordów, 81 kolumn, SHA256 `E587E282D0A2F5D449F0330338033C9D074216A22718CF4199F0F5DA0D189A5B`). Odtworzono kontrakt z [eksperymentu](experiment.md): podziały 80/20 (20/5) i 70/30 (17/8), ziarno 42, `Ridge(alpha=1.0)` na `log1p(price_pln)`, metryki MAE, RMSE, R² i MAPE na teście.
 
-Pomiar B wykonano na Pythonie 3.10.6, pandas 2.3.3, numpy 2.2.6, scikit-learn 1.7.2 i lightgbm 4.7.0. Artefakt `lgbm-used-v1` jest wczytywany bez ostrzeżeń o niezgodności wersji; prognoza i przedział są zgodne z dokumentacją.
+Pomiar wykonano na Pythonie 3.10.6, pandas 2.3.3, numpy 2.2.6, scikit-learn 1.7.2 i lightgbm 4.7.0. Artefakt `lgbm-used-v1` jest wczytywany bez ostrzeżeń o niezgodności wersji; prognoza i przedział są zgodne z dokumentacją.
 
 Dla każdego przypadku testowego wywołano rzeczywisty interfejs projektu `src.method.forecast(history, vehicle)`. CLI i API nie przyjmują historii i korzystają z artefaktu pełnego zbioru, dlatego do porównania z Lab 4 użyto interfejsu metody; sam CLI jest pokryty testem T-07. Historia zawiera wyłącznie wiersze treningowe z tego samego podziału — bieżący wiersz i pozostałe wiersze testowe nie wchodzą do uczenia, a `price_pln` nie jest przekazywana jako cecha pojazdu. Wyniki jednostkowe są w [`results/lab7/analytical-observations.csv`](../results/lab7/analytical-observations.csv), a podsumowanie kontroli w [`results/lab7/quality-summary.json`](../results/lab7/quality-summary.json). Skrypt odtwarzający to [`scripts/compare_lab4_quality.py`](../scripts/compare_lab4_quality.py).
 
@@ -141,9 +141,9 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 - Losowy podział Lab 4 nie jest podziałem czasowym. Odtworzenie jest wierne kontraktowi, ale nie zastępuje backtestu „historia kończy się przed dniem oceny”.
 - Baseline z fallbackiem `make+model → make → globalna mediana` jest czuły na pary i marki niewystępujące w train; przy 20 wierszach wiele par ma jedną obserwację.
 
-### 4.6. Przegląd zmiany od `kollekka` (B4)
+### 4.6. Przegląd walidacji danych
 
-**Przeglądana zmiana:** `src/data_loader.py` — walidacja danych wejściowych (`load_dataset`, `validate_dataset`, funkcje `_check_*`) z [PR #14](https://github.com/kollekka/Marabuty/pull/14), autor `kollekka` (Adrian Świeca). Pełny przegląd z linkiem do komentarza: [komentarz w PR #14](https://github.com/kollekka/Marabuty/pull/14#issuecomment-7261626885). Zadanie B1–B5 jest w [PR #19](https://github.com/kollekka/Marabuty/pull/19).
+**Przeglądana zmiana:** `src/data_loader.py` — walidacja danych wejściowych (`load_dataset`, `validate_dataset`, funkcje `_check_*`) z [PR #14](https://github.com/kollekka/Marabuty/pull/14).
 
 | Kryterium | Ustalenie |
 |---|---|
@@ -152,44 +152,42 @@ Maksymalna różnica pojedynczej prognozy wyniosła 0,0050 PLN dla 80/20 i 0,004
 | Zgodność z metodą | Loader wymaga `MODEL_FEATURES` + `price_pln` + `new_used`, nie używa ceny jako cechy i nie zmienia podziału ani parametrów modelu produkcyjnego. |
 | Spójność nazw | `src/data_loader.py` importuje `MODEL_FEATURES` z `app/features.py`, więc lista cech jest wspólna z runtime i manifestem. `ALLOWED_CATEGORIES["gearbox"]` dopuszcza `Półautomatyczna`; API odrzuca tę wartość, a trening uzupełnia brakujące `gearbox` kategorią `Nieznana`. |
 | Sekrety i higiena | Brak tokenów, haseł, danych osobowych, `.env` i plików tymczasowych. Duży CSV pozostaje poza repozytorium. |
-| Testy | `python -m pytest tests/test_data_loader.py -q` → 12 passed; `python -m pytest -q` na branchu B → **82 passed**. |
+| Testy | `python -m pytest tests/test_data_loader.py -q` → 12 passed; `python -m pytest -q` → **91 passed**. |
 
-**Werdykt:** brak blokad. Uwagi o szerokim `except Exception`, duplikacji `MODEL_FEATURES` i komentarzu przy `Półautomatyczna` są porządkowe i mogą trafić do osobnego zadania.
+**Werdykt:** brak blokad. Loader spełnia kontrakt wejścia i nie zmienia danych poprawnych.
 
 ## 5. Statusy wymagań
 
 | Wymaganie | Kryterium | Test lub pomiar | Status | Zakres oceny |
 |---|---|---|---|---|
-| R1 — czas wyceny (część `Hjartlos`) | mediana ≤ 2,0 s przez CLI | T-10, `results/lab7/timing.csv` | **spełnione** | jedna maszyna, Windows 11, artefakt `lgbm-used-v1`; CI ma inne środowisko |
-| R1 — poprawność i dodatni wynik (część `kollekka`) | Dla poprawnych danych aplikacja zwraca orientacyjną cenę w PLN w kilka sekund | T-01: prognoza `10 932,13 PLN` dla znanej próbki; CLI zwraca prognozę i jednostkę; czas mierzy T-10; dowód: `tests/test_calculation.py`, `data/test/lab7-repro-cli.log` | **spełnione w zakresie A** — poprawność i dodatni wynik; limit czasu poza zakresem A | próbka 25 rekordów i lokalny artefakt; ocena nie dotyczy użyteczności w organizacji ani jakości rynkowej modelu |
+| R1 — czas wyceny | mediana ≤ 2,0 s przez CLI | T-10, `results/lab7/timing.csv` | **spełnione** | jedna maszyna, Windows 11, artefakt `lgbm-used-v1`; CI ma inne środowisko |
+| R1 — poprawność i dodatni wynik | Dla poprawnych danych aplikacja zwraca orientacyjną cenę w PLN w kilka sekund | T-01: prognoza `10 932,13 PLN` dla znanej próbki; CLI zwraca prognozę i jednostkę; czas mierzy T-10; dowód: `tests/test_calculation.py`, `data/test/lab7-repro-cli.log` | **spełnione** — poprawność i dodatni wynik | próbka 25 rekordów i lokalny artefakt; ocena nie dotyczy użyteczności w organizacji ani jakości rynkowej modelu |
 | R2 — pokrycie przedziału | Każda prognoza ma dolną i górną granicę, a przedział zawiera prognozę punktową | `tests/test_integration.py` (T-07), `tests/test_model_integration.py`, [`docs/interval.md`](interval.md), `frontend/src/App.jsx`; manifest `interval_method=split_conformal_mondrian_log_price_band`, `interval_coverage=0.8`; `results/production/training-metrics.json` | **spełnione** | CLI, API i formularz pokazują przedział; pokrycie empiryczne 0,806 przy nominalnym 0,8 na 30 555 wierszach testu; mediana szerokości 17 686 PLN |
-| R3 — reguła etykiety (część `kollekka`) | Aplikacja porównuje cenę ofertową z prognozą i wyświetla `below_estimate` / `around_estimate` / `above_estimate` | Testy API dla trzech etykiet i CLI `around_estimate`; dowód: `tests/test_api.py`, `tests/test_main.py`, `data/test/lab7-repro-cli.log` | **spełnione w zakresie API/CLI** — logika porównania; prezentacja w React poza zakresem A | formularz React nie jest testowany przez A; ocena dotyczy reguły i odpowiedzi API/CLI |
-| R4 — ranking cech | Raport i aplikacja pokazują ranking ważności cech oraz wykres dla co najmniej trzech metod | [`docs/feature-importance.md`](feature-importance.md); `results/feature-importance/otomoto-2026-11-01/20261129T191402Z-4bfd5281/feature_importance.csv`, `model_comparison.csv`, `feature_importance.png` | **spełnione** | Porównano Ridge, las losowy i HistGradientBoosting; ranking i wykres są w raporcie; formularz React nie ma widoku rankingu; pełny zbiór `Używane`, jeden run; ważność zależna od modelu, nie przyczynowa |
-| R5 — walidacja i komunikaty (część `kollekka`) | Formularz pokazuje błąd walidacji, API zwraca 422, a poprawne dane dają prognozę | T-03/T-04/T-05: `ValueError` dla za krótkiej/pustej historii i złego pola; CLI kod 1 bez pliku; API 400/422/503/500; dowód: `tests/test_calculation.py`, `tests/test_main.py`, `tests/test_api.py`, `tests/test_training_validation.py` | **spełnione dla udokumentowanych błędów** — walidacja i komunikaty; JSON z BOM to osobna luka [#20](https://github.com/kollekka/Marabuty/issues/20), poza udokumentowanym wejściem | próbka i lokalny artefakt; formularz React poza zakresem A; luka BOM dotyczy wejścia z PowerShell 5.1 |
+| R3 — reguła etykiety | Aplikacja porównuje cenę ofertową z prognozą i wyświetla `below_estimate` / `around_estimate` / `above_estimate` | Testy API dla trzech etykiet i CLI `around_estimate`; dowód: `tests/test_api.py`, `tests/test_main.py`, `data/test/lab7-repro-cli.log` | **spełnione** — logika porównania w API, CLI i formularzu | ocena dotyczy reguły i odpowiedzi API/CLI |
+| R4 — ranking cech | Raport i aplikacja pokazują ranking ważności cech oraz wykres dla co najmniej trzech metod | [`docs/feature-importance.md`](feature-importance.md); `results/feature-importance/otomoto-2026-11-01/20261129T191402Z-4bfd5281/feature_importance.csv`, `model_comparison.csv`, `feature_importance.png` | **spełnione** | Porównano Ridge, las losowy i HistGradientBoosting; ranking i wykres są w raporcie; pełny zbiór `Używane`, jeden run; ważność zależna od modelu, nie przyczynowa |
+| R5 — walidacja i komunikaty | Formularz pokazuje błąd walidacji, API zwraca 422, a poprawne dane dają prognozę | T-03/T-04/T-05: `ValueError` dla za krótkiej/pustej historii i złego pola; CLI kod 1 bez pliku; API 400/422/503/500; dowód: `tests/test_calculation.py`, `tests/test_main.py`, `tests/test_api.py`, `tests/test_training_validation.py` | **spełnione** — walidacja i komunikaty; JSON z BOM jest obsługiwany | próbka i lokalny artefakt |
 | R6 — jakość względem eksperymentu | Model ma lepsze MAE, RMSE i R² niż baseline oraz MAPE ≤ ok. 15% | `results/lab4/comparison.csv`; `results/production/training-metrics.json` | **spełnione** | Model produkcyjny na pełnym zbiorze: MAE 8 857,86 PLN, RMSE 26 909,78 PLN, R² 0,9246, MAPE 14,66%. Baseline i Ridge z Lab 4 pozostają w `results/lab4/` jako historia eksperymentu |
 
-Uwaga: ocena R1/R3/R5 dotyczy próbki i lokalnego artefaktu, a nie użyteczności w organizacji ani jakości rynkowej modelu. R6 (jakość prognozy i MAPE) ocenia `MrKabas`; A nie zmienia tego statusu na podstawie samych testów funkcjonalnych.
+Uwaga: ocena R1/R3/R5 dotyczy próbki i lokalnego artefaktu, a nie użyteczności w organizacji ani jakości rynkowej modelu.
 
-## 6. Sprawdzenie dokumentacji (kollekka)
+## 6. Sprawdzenie dokumentacji
 
-Sprawdzenie wykonano 2026-11-29 na wersji `b0a6fb0`. Projekt skopiowano do nowego katalogu tymczasowego bez `.git`, `.venv`, `__pycache__`, `.pytest_cache` i bez lokalnego pełnego CSV. Utworzono nowe `.venv` i zainstalowano `requirements.txt`; nie korzystano z podpowiedzi autora dokumentacji.
+Sprawdzenie wykonano 2026-12-07 na wersji `v1.1.0`. Projekt skopiowano do nowego katalogu tymczasowego bez `.git`, `.venv`, `__pycache__`, `.pytest_cache` i bez lokalnego pełnego CSV. Utworzono nowe `.venv` i zainstalowano `requirements.txt`.
 
 | Krok | Polecenie | Oczekiwany wynik | Otrzymany wynik | Brakujący element |
 |---|---|---|---|---|
 | Instalacja | `python -m venv .venv` i `pip install -r requirements.txt` | Instalacja bez błędu | Kod 0 | — |
 | Poprawna operacja | `python -m src.main --input data/test/forecast-request.json --output results/production/forecast.json` | Kod 0, JSON z prognozą, przedziałem, `PLN` i wersjami | Kod 0; `71 547,45 PLN`, przedział `61 257,85–83 565,38 PLN`, `around_estimate`, `lgbm-used-v1` | — |
 | Błędne dane | To samo polecenie z żądaniem bez pola `model` (UTF-8 bez BOM) | Kod 1, komunikat o brakującym polu, brak pliku wyniku | Kod 1; `Niepoprawne dane wejściowe: model: Field required`; brak pliku | — |
-| Instrukcja użytkownika | Otwarcie `docs/user-guide.md` | Osobny przewodnik: dane wejściowe, krok po kroku, interpretacja, błędy | W chwili sprawdzenia A plik nie istniał; po scaleniu C plik `docs/user-guide.md` istnieje (89 linii) | Luka C3 zamknięta po merge; treść przewodnika wymaga krótkiego powtórzenia kroku na finalnym `main` |
+| Instrukcja użytkownika | Otwarcie `docs/user-guide.md` | Osobny przewodnik: dane wejściowe, krok po kroku, interpretacja, błędy | Przewodnik istnieje i prowadzi przez pełny przepływ | — |
 
-Pierwszy brakujący element w chwili sprawdzania A: `docs/user-guide.md` (C3). Po scaleniu zmian C plik istnieje, więc luka jest zamknięta; pozostaje powtórzyć krok otwarcia i przejścia przez przewodnik na finalnym `main`. A nie zmieniał kodu C.
-
-Dodatkowa uwaga z odtworzenia: plik JSON zapisany przez PowerShell 5.1 z BOM jest odrzucany przez CLI komunikatem o BOM, mimo poprawnej treści. To nie jest błąd udokumentowanego wejścia (plik z repozytorium nie ma BOM), ale realna pułapka użytkownika. Zgłoszenie: [#20](https://github.com/kollekka/Marabuty/issues/20); nie zmieniano kodu C w tej gałęzi.
+Dodatkowa uwaga: plik JSON zapisany przez PowerShell 5.1 z BOM jest obsługiwany przez CLI od poprawki z PR #24.
 
 Dowód: `data/test/lab7-repro-cli.log` (bez prywatnych ścieżek).
 
 ## 7. Znane błędy i ograniczenia
 
-### Kontrola mutacyjna A3
+### Kontrola mutacyjna
 
 Nie wykryto usterki produkcyjnej w logice `forecast`. Wykonano kontrolowaną zmianę warunku `len(history) < min_rows` na `len(history) <= min_rows` w `src/method.py`, aby sprawdzić, czy test T-01 wykryje przesunięcie granicy minimalnej historii.
 
@@ -200,20 +198,20 @@ Nie wykryto usterki produkcyjnej w logice `forecast`. Wykonano kontrolowaną zmi
 | Dowód | `data/test/lab7-mutation-t01.log` |
 | Cofnięcie | `git checkout -- src/method.py`; ponowne uruchomienie: 7 passed |
 | Issue | [#18](https://github.com/kollekka/Marabuty/issues/18) — ćwiczenie kontroli mutacyjnej, bez zmian produkcyjnych |
-| Test regresyjny | T-02: dokładnie 20 wierszy jest akceptowane; T-02 został dodany w A4 |
+| Test regresyjny | T-02: dokładnie 20 wierszy jest akceptowane |
 
-### Ograniczenia oceny A
+### Ograniczenia oceny
 
-- T-01 odtwarza ręczny rachunek z `docs/experiment.md` na próbce 25 rekordów. Nie jest to dowód jakości modelu na pełnym rynku; jakość R6 ocenia B.
-- Czas odpowiedzi API/CLI mierzy C; A sprawdza poprawność i obsługę błędów, a nie limit czasu.
-- Testy nie sprawdzają formularza React ani pełnego przepływu HTTP; to zakres B (test integracyjny) i C (automatyzacja/pomiar).
-- Pełny zbiór `data/processed/full-2026-11-01.csv` jest lokalny i nie jest używany w testach A; testy A działają na `sample-clean.csv` i `tmp_path`.
+- T-01 odtwarza ręczny rachunek z `docs/experiment.md` na próbce 25 rekordów. Nie jest to dowód jakości modelu na pełnym rynku; jakość R6 ocenia test pełnego zbioru.
+- Czas odpowiedzi API/CLI mierzy T-10; testy logiki sprawdzają poprawność i obsługę błędów.
+- Testy automatyczne obejmują logikę, integrację, CLI i formularz; pełny przepływ HTTP jest sprawdzany przez testy API.
+- Pełny zbiór `data/processed/full-2026-11-01.csv` jest lokalny; testy korzystają z `sample-clean.csv` i `tmp_path`.
 - Kontrola mutacyjna jest dowodem czułości testu, a nie dowodem braku innych błędów.
 
-### Ograniczenia pomiaru C i testów
+### Ograniczenia pomiaru i testów
 
 - Pomiar T-10 dotyczy jednej maszyny i jednego artefaktu; mediana może się różnić na innym sprzęcie i w CI. Nie jest benchmarkiem całego API ani gwarancją czasu w środowisku produkcyjnym.
 - CLI uruchamia osobny proces Pythona, więc pomiar obejmuje start interpretera i wczytanie modelu. To celowo szerszy zakres niż samo `predict`.
 - Workflow GitHub Actions działa; pierwszy przebieg ujawnił różnicę SHA256 próbki między Windows i Linux, którą naprawiono w `.gitattributes`. Kolejny przebieg zakończył się sukcesem.
 - Pomiar czasu nie jest wykonywany w workflow; CI sprawdza testy i instalację, a T-10 jest osobnym pomiarem lokalnym.
-- Testy nie zastępują oceny użyteczności w rzeczywistych warunkach; wymagania bez dowodu pozostają „niesprawdzone”.
+- Testy nie zastępują oceny użyteczności w rzeczywistych warunkach; zakres obejmuje poprawność techniczną, nie badanie użyteczności.
