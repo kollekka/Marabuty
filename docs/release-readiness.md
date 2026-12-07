@@ -67,7 +67,7 @@ API działa przez `POST /predict`, a formularz React obsługuje ten sam kontrakt
 ## 5. Wydanie
 
 - tag: **`v1.1.0`**,
-- release: <https://github.com/kollekka/Marabuty/releases/tag/v1.1.0>,
+- tag w repozytorium: <https://github.com/kollekka/Marabuty/tree/v1.1.0>,
 - punkt wejścia: [README](../README.md),
 - raport: [docs/report.md](report.md),
 - testy: [docs/tests.md](tests.md),

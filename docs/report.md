@@ -131,7 +131,7 @@ Oczekiwane: 228 318 rekordów i 81 kolumn, 10/10 kontroli, SHA256 `383ACA4D448CB
 
 ### 6.4. Sprawdzenie w nowym katalogu i dostęp bez logowania
 
-Wersję odbiera się po utworzeniu taga: `git clone --branch v1.1.0 --single-branch <URL> projekt-odbior`, porównanie `HEAD` z `git rev-parse 'v1.1.0^{commit}'`, instalacja według README, testy oraz poprawny i błędny przypadek. Wynik odbioru trafia do opisu wydania lub Issue; tag nie jest przesuwany.
+Wersję odbiera się z taga: `git clone --branch v1.1.0 --single-branch <URL> projekt-odbior`, porównanie `HEAD` z `git rev-parse 'v1.1.0^{commit}'`, instalacja według README, testy oraz poprawny i błędny przypadek. Wynik odbioru trafia do opisu wydania lub Issue; tag nie jest przesuwany.
 
 ### 6.5. Sprawdzenie linków i dostępu bez logowania (A5)
 
@@ -191,7 +191,7 @@ Rezultat: interfejs API/CLI, formularz React, walidacja treningowa, automatyzacj
 - Formularz React i walidator danych treningowych (`frontend/`, `scripts/validate_training_data.py`); [#3](https://github.com/kollekka/Marabuty/issues/3), [#7](https://github.com/kollekka/Marabuty/issues/7), commit [`f5a1967`](https://github.com/kollekka/Marabuty/commit/f5a1967).
 - CI i pomiar: `.github/workflows/check.yml`, `scripts/benchmark.py`, `results/lab7/timing.csv`, stabilizacja SHA256 próbki w `.gitattributes`; commity [`e9c54ae`](https://github.com/kollekka/Marabuty/commit/e9c54ae), [`5b864e9`](https://github.com/kollekka/Marabuty/commit/5b864e9), [`fa07b33`](https://github.com/kollekka/Marabuty/commit/fa07b33).
 - Dokumentacja użytkowa i przegląd: `docs/user-guide.md`, README, `docs/tests.md` sekcja 3; commit [`4e9b136`](https://github.com/kollekka/Marabuty/commit/4e9b136), [`af360cb`](https://github.com/kollekka/Marabuty/commit/af360cb).
-- Lab 8: README jako punkt wejścia, kontrola gotowości, tag `v1.1.0` i release.
+- Lab 8: README jako punkt wejścia, kontrola gotowości i tag `v1.1.0`.
 
 ### 8.4. Audyt gotowości Lab 1–8
 
@@ -206,7 +206,7 @@ Stan na 2026-12-07, wersja `v1.1.0`.
 | Lab 5 — architektura | UC-01, model danych, ADR, diagramy | [architektura](architecture.md), [model danych](data-model.md), [ADR-001](decisions/001-storage.md) | Brak historii wycen (świadome MVP). |
 | Lab 6 — MVP | dane → model → API/CLI, artefakt, README | [implementacja](implementation.md), `models/`, `results/lab6/`, [README](../README.md) | Brak testów użyteczności; interfejs jest prototypem. |
 | Lab 7 — testy | T-01–T-12, jakość, pomiar, CI | [testy](tests.md), `tests/`, `results/lab7/`, `.github/workflows/check.yml` | R6 spełnione dla modelu produkcyjnego; wejście JSON z BOM jest obsługiwane. |
-| Lab 8 — prezentacja | raport, scenariusz, slajdy, tag, odbiór | ten raport, [prezentacja](presentation.md), `presentation/`, tag `v1.1.0` | Tag i release `v1.1.0` są opublikowane. |
+| Lab 8 — prezentacja | raport, scenariusz, slajdy, tag, odbiór | ten raport, [prezentacja](presentation.md), `presentation/`, tag `v1.1.0` | Tag `v1.1.0` jest opublikowany. |
 
 ### 8.5. Źródła
 
