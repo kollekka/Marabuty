@@ -14,12 +14,12 @@ Cena samochodu używanego zależy jednocześnie od wielu cech, a ogłoszenia pod
 
 ## Wersja prezentacyjna
 
-Prezentowana wersja: tag [`v1.0.0`](https://github.com/kollekka/Marabuty/tree/v1.0.0).
+Prezentowana wersja: tag [`v1.1.0`](https://github.com/kollekka/Marabuty/tree/v1.1.0).
 
 ## Dokumentacja
 
 - [Raport końcowy](docs/report.md)
-- [Gotowość wydania i wkład](docs/release-readiness.md)
+- [Gotowość wydania](docs/release-readiness.md)
 - [Opis problemu](docs/problem.md)
 - [Ocena źródła danych](docs/data.md)
 - [Słownik danych](docs/data-dictionary.md)
@@ -31,8 +31,8 @@ Prezentowana wersja: tag [`v1.0.0`](https://github.com/kollekka/Marabuty/tree/v1
 - [Model logiczny danych](docs/data-model.md)
 - [Model fizyczny — schemat plików](docs/data-model-physical.md)
 - [ADR-001: zapis wyników i artefaktu modelu](docs/decisions/001-storage.md)
-- [Przegląd UC-01 (C5)](docs/reviews/uc-01.md)
-- [Zadania Lab 5](docs/issues/data-model.md)
+- [Przegląd UC-01](docs/reviews/uc-01.md)
+- [Model danych Lab 5](docs/issues/data-model.md)
 - [Testowanie i ocena rezultatów](docs/tests.md)
 - [Scenariusz demonstracji](docs/presentation.md)
 - [Wynik próby prezentacji](docs/rehearsal.md)
@@ -208,7 +208,7 @@ Istniejącego pliku nie nadpisuje bez `--force`. Błędne dane wejściowe, brak 
 Workflow `.github/workflows/check.yml` uruchamia testy na `push` i `pull_request`, zapisuje raport JUnit i publikuje go jako artefakt GitHub Actions.
 
 ```powershell
-python -m pytest tests -v --junitxml=results/lab7/pytest.xml
+python -m pytest tests -v --junitxml=results/production/pytest.xml
 ```
 
 Pomiar czasu pojedynczej wyceny przez CLI (minimum 5 powtórzeń po rozgrzewce, kryterium mediany ≤ 2,0 s):
